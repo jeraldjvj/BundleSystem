@@ -2,6 +2,20 @@ import { useState } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+// Algoritmo de Luhn para validar el dígito verificador de un IMEI
+function luhnValid(imei) {
+  let sum = 0;
+  for (let i = 0; i < 15; i++) {
+    let d = parseInt(imei[14 - i], 10);
+    if (i % 2 === 1) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
 const styles = {
   container: {
     minHeight: '100vh',
@@ -106,6 +120,12 @@ function App() {
     const clean = imei.trim();
     if (!/^[0-9A-Z/]{15}$/.test(clean)) {
       setError('El IMEI o SN debe tener exactamente 15 caracteres (dígitos, letras o /)');
+      setDevice(null);
+      return;
+    }
+
+    if (/^\d{15}$/.test(clean) && !luhnValid(clean)) {
+      setError('El IMEI ingresado no es válido. Verifique los dígitos e intente nuevamente');
       setDevice(null);
       return;
     }
