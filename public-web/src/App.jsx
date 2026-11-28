@@ -113,12 +113,12 @@ const SERVICE_CENTERS = {
     },
     {
       city: 'Santa Cruz',
-      address: 'Calle Cañada Strongest # 351 atrás de IMCRUZ segundo anillo',
+      address: 'Calle Cañada Strongest # 351, atrás de IMCRUZ, Segundo anillo',
       phone: '+591 78018050',
     },
     {
       city: 'Cochabamba',
-      address: 'Av. Ayacucho entre C Jordan y Calle Santiváñez Acera oeste N 378 Galería Ágata Oficina 4',
+      address: 'Av. Ayacucho entre Calle Jordan y Calle Santiváñez, Acera oeste N 378, Galería Ágata Oficina 4',
       phone: '+591 77977586 – +591 61786714',
     },
   ],
