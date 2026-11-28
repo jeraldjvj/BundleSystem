@@ -15,6 +15,9 @@ export const smartphoneController = {
   async getByImei(req, res) {
     const smartphone = await smartphoneRepository.findByImei(req.params.imei);
     if (!smartphone) throw new HttpError(404, 'IMEI not found in smartphones_database');
+    if (!smartphone.availableInActiveProject) {
+      throw new HttpError(422, `El modelo ${smartphone.modelName || ''} no está disponible en ningún proyecto activo`);
+    }
     res.json(smartphone);
   },
 
