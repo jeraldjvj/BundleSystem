@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -115,6 +116,61 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [device, setDevice] = useState(null);
   const [error, setError] = useState('');
+  const [scanning, setScanning] = useState(false);
+
+  // Escáner de código de barras por cámara (igual que en el formulario de entregas)
+  useEffect(() => {
+    if (!scanning) return;
+
+    const scanner = new Html5Qrcode('warranty-barcode-scanner', {
+      useBarCodeDetectorIfSupported: true,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ]
+    });
+    let cancelled = false;
+
+    const startPromise = scanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.4) }),
+        aspectRatio: 1.7778,
+        videoConstraints: {
+          facingMode: 'environment',
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      },
+      (decodedText) => {
+        setImei(decodedText.toUpperCase().replace(/[^0-9A-Z/]/g, '').slice(0, 15));
+        setError('');
+        setDevice(null);
+        setScanning(false);
+      },
+      () => {}
+    );
+
+    startPromise.catch(() => {
+      if (!cancelled) {
+        setError('No se pudo acceder a la cámara');
+        setScanning(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      startPromise
+        .catch(() => {})
+        .then(() => scanner.stop().then(() => scanner.clear()))
+        .catch(() => {});
+    };
+  }, [scanning]);
 
   const validate = async () => {
     const clean = imei.trim();
@@ -162,10 +218,11 @@ function App() {
         <div style={styles.logo}>Xiaomi Bolivia</div>
         <div style={styles.subtitle}>Verificación de garantía del dispositivo</div>
 
-        <input
-          style={styles.input}
+        <div style={{ position: 'relative', width: '100%' }}>
+          <input
+          style={{ ...styles.input, paddingRight: '48px' }}
           type="text"
-                    placeholder="Ingrese el IMEI 1 (15 dígitos)"
+                    placeholder="Ingrese el IMEI o SN (15 caracteres)"
           value={imei}
           maxLength={15}
           onChange={(e) => {
@@ -177,6 +234,36 @@ function App() {
           onFocus={(e) => (e.target.style.borderColor = '#ff6900')}
           onBlur={(e) => (e.target.style.borderColor = '#e0e0e0')}
         />
+          <button
+            type="button"
+            title="Escanear código de barras"
+            onClick={() => { setScanning(true); setError(''); setDevice(null); }}
+            style={{
+              position: 'absolute',
+              right: '6px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              color: '#555',
+            }}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <line x1="7" y1="8" x2="7" y2="16" />
+              <line x1="10" y1="8" x2="10" y2="16" />
+              <line x1="13" y1="8" x2="13" y2="16" />
+              <line x1="16" y1="8" x2="16" y2="16" />
+            </svg>
+          </button>
+        </div>
 
         <button
           style={{ ...styles.button, opacity: loading ? 0.7 : 1 }}
@@ -206,6 +293,48 @@ function App() {
           </div>
         )}
       </div>
+
+      {scanning && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+          onClick={() => setScanning(false)}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: '14px',
+              padding: '20px',
+              maxWidth: '520px',
+              width: '100%',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <strong style={{ fontSize: '16px' }}>Escanear IMEI o SN</strong>
+              <button
+                type="button"
+                onClick={() => setScanning(false)}
+                style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#888' }}
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ color: '#666', fontSize: '13px', marginBottom: '10px' }}>
+              Apunta la cámara al código de barras
+            </p>
+            <div id="warranty-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
