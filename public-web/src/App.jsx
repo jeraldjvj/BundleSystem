@@ -115,7 +115,7 @@ function App() {
     setDevice(null);
 
     try {
-      const res = await fetch(`${API_URL}/api/v1/public/warranty/${clean}`);
+      const res = await fetch(`${API_URL}/api/v1/public/warranty/${encodeURIComponent(clean)}`);
       const data = await res.json();
 
       if (!res.ok) {
