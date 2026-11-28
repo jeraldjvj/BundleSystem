@@ -48,7 +48,7 @@ DEFAULT CHARACTER SET = utf8mb3;
 -- -----------------------------------------------------
 
 CREATE TABLE `project_device_available` (
-  `project_device_available_id` int NOT NULL,
+  `project_device_available_id` int NOT NULL AUTO_INCREMENT,
   `project_id` int NOT NULL,
   `smartphone_model_id` int NOT NULL,
   PRIMARY KEY (`project_device_available_id`),

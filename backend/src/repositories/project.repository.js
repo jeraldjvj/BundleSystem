@@ -16,7 +16,24 @@ const toProject = (row) => ({
 export const projectRepository = {
   async findAll() {
     const [rows] = await pool.query(`SELECT ${COLUMNS} FROM project ORDER BY project_id`);
-    return rows.map(toProject);
+    const projects = rows.map(toProject);
+
+    // Adjuntar los nombres de modelos disponibles de cada proyecto
+    const [modelRows] = await pool.query(
+      `SELECT pda.project_id, sm.model_name
+       FROM project_device_available pda
+       JOIN smartphone_model sm ON sm.smartphone_model_id = pda.smartphone_model_id`
+    );
+    const namesByProject = {};
+    for (const row of modelRows) {
+      if (!namesByProject[row.project_id]) namesByProject[row.project_id] = new Set();
+      namesByProject[row.project_id].add(row.model_name);
+    }
+    for (const project of projects) {
+      // Set elimina duplicados: un model_name repetido aparece una sola vez
+      project.deviceModelNames = namesByProject[project.projectId] ? [...namesByProject[project.projectId]] : [];
+    }
+    return projects;
   },
 
   async findById(projectId) {
