@@ -130,9 +130,11 @@ router.get('/public/warranty/:imei', lookupLimiter, asyncHandler(async (req, res
 
   const [rows] = await pool.query(
     `SELECT s.imei_1, s.tag_model,
-            m.model_name, m.sku_name, m.ram, m.rom, m.color_eng
+            m.model_name, m.sku_name, m.ram, m.rom, m.color_eng,
+            d.distributor_name
      FROM smartphones_database s
      JOIN smartphone_model m ON m.smartphone_model_id = s.smartphone_model_id
+     LEFT JOIN distributor d ON d.distributor_id = s.distributor_id
      WHERE s.imei_1 = ?
      LIMIT 1`,
     [imei]

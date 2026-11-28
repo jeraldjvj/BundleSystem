@@ -177,10 +177,10 @@ function App() {
               <tbody>
                 <Row label="IMEI / SN" value={device.imei_1} />
                 <Row label="Modelo" value={device.model_name} />
-                <Row label="SKU" value={device.sku_name} />
                 <Row label="RAM" value={device.ram} />
                 <Row label="Almacenamiento" value={device.rom} />
                 <Row label="Color" value={device.color_eng} />
+                <Row label="Distribuidor" value={device.distributor_name} />
               </tbody>
             </table>
           </div>
