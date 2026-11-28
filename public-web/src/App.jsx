@@ -250,7 +250,11 @@ function App() {
   return (
     <div style={styles.container}>
       <div style={styles.card}>
-        <div style={styles.logo}>Xiaomi Bolivia</div>
+        <img
+          src="/xiaomi-logo.png"
+          alt="Xiaomi"
+          style={{ width: '72px', height: '72px', borderRadius: '16px', marginBottom: '10px' }}
+        />
         <div style={styles.subtitle}>Verificación de garantía del dispositivo</div>
 
         <div style={{ position: 'relative', width: '100%' }}>
