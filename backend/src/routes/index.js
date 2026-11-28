@@ -124,8 +124,8 @@ router.post('/login', loginLimiter, async (req, res, next) => {
 // Expone solo datos no sensibles del dispositivo y su modelo
 router.get('/public/warranty/:imei', lookupLimiter, asyncHandler(async (req, res) => {
   const imei = String(req.params.imei || '').trim();
-  if (!/^\d{15}$/.test(imei)) {
-    throw new HttpError(400, 'El IMEI debe tener exactamente 15 dígitos');
+  if (!/^[0-9A-Z/]{15}$/.test(imei)) {
+    throw new HttpError(400, 'El IMEI debe tener exactamente 15 caracteres válidos');
   }
 
   const [rows] = await pool.query(

@@ -104,8 +104,8 @@ function App() {
 
   const validate = async () => {
     const clean = imei.trim();
-    if (!/^\d{15}$/.test(clean)) {
-      setError('El IMEI debe tener exactamente 15 dígitos numéricos');
+    if (!/^[0-9A-Z/]{15}$/.test(clean)) {
+      setError('El IMEI o SN debe tener exactamente 15 caracteres (dígitos, letras o /)');
       setDevice(null);
       return;
     }
@@ -145,12 +145,11 @@ function App() {
         <input
           style={styles.input}
           type="text"
-          inputMode="numeric"
-          placeholder="Ingrese el IMEI 1 (15 dígitos)"
+                    placeholder="Ingrese el IMEI 1 (15 dígitos)"
           value={imei}
           maxLength={15}
           onChange={(e) => {
-            setImei(e.target.value.replace(/\D/g, ''));
+            setImei(e.target.value.toUpperCase().replace(/[^0-9A-Z/]/g, ''));
             setError('');
             setDevice(null);
           }}
