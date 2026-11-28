@@ -97,6 +97,33 @@ const styles = {
   },
 };
 
+// Servicios técnicos por distribuidor y ciudad
+const SERVICE_CENTERS = {
+  'MAURICIO LTDA.': [],
+  'WANYU': [
+    {
+      city: 'La Paz',
+      address: 'Av. Buenos Aires Calle Tumusla Ed. 14 de Septiembre',
+      phone: '+591 60605742',
+    },
+    {
+      city: 'El Alto',
+      address: 'Av. Franco Valle y Calle 1 (Ceja El Alto)',
+      phone: '+591 78877112',
+    },
+    {
+      city: 'Santa Cruz',
+      address: 'Calle Cañada Strongest # 351 atrás de IMCRUZ segundo anillo',
+      phone: '+591 78018050',
+    },
+    {
+      city: 'Cochabamba',
+      address: 'Av. Ayacucho entre C Jordan y Calle Santiváñez Acera oeste N 378 Galería Ágata Oficina 4',
+      phone: '+591 77977586 – +591 61786714',
+    },
+  ],
+};
+
 function Row({ label, value }) {
   if (!value) return null;
   return (
@@ -117,6 +144,7 @@ function App() {
   const [device, setDevice] = useState(null);
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [openCenter, setOpenCenter] = useState(null);
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const videoTrackRef = useRef(null);
@@ -346,6 +374,77 @@ function App() {
         <strong style={{ color: '#666' }}>Nota:</strong> Si es un Smartphone coloca el IMEI 1.
         <br />
         Si es una Tablet coloca el número de serie (SN).
+      </div>
+
+      <div style={{ marginTop: '28px', maxWidth: '480px', width: '100%' }}>
+        <h2 style={{ textAlign: 'center', color: '#333', fontSize: '20px', marginBottom: '14px' }}>Ubicaciones</h2>
+        {Object.entries(SERVICE_CENTERS).map(([name, centers]) => (
+          <div
+            key={name}
+            style={{
+              background: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+              marginBottom: '10px',
+              overflow: 'hidden',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenCenter(openCenter === name ? null : name)}
+              style={{
+                width: '100%',
+                padding: '14px 18px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: '15px',
+                fontWeight: 600,
+                color: '#333',
+                textAlign: 'left',
+              }}
+            >
+              <span>Servicios Técnicos - {name}</span>
+              <span style={{
+                color: '#ff6900',
+                fontSize: '18px',
+                transform: openCenter === name ? 'rotate(180deg)' : 'none',
+                transition: 'transform 0.2s',
+              }}>
+                ▾
+              </span>
+            </button>
+            {openCenter === name && (
+              <div style={{ padding: '0 18px 16px' }}>
+                {centers.length === 0 && (
+                  <p style={{ color: '#999', fontSize: '13px' }}>Información próximamente disponible.</p>
+                )}
+                {centers.map((c) => (
+                  <div
+                    key={c.city}
+                    style={{
+                      borderTop: '1px solid #f0f0f0',
+                      padding: '12px 0',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: '#ff6900', fontSize: '14px', marginBottom: '4px' }}>
+                      {c.city}
+                    </div>
+                    <div style={{ color: '#555', fontSize: '13px', lineHeight: '1.5' }}>
+                      {c.address}
+                    </div>
+                    <div style={{ color: '#333', fontSize: '13px', fontWeight: 600, marginTop: '4px' }}>
+                      {c.phone}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
       {scanning && (
