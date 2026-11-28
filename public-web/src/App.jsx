@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -117,6 +117,9 @@ function App() {
   const [device, setDevice] = useState(null);
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const videoTrackRef = useRef(null);
 
   // Escáner de código de barras por cámara (igual que en el formulario de entregas)
   useEffect(() => {
@@ -156,6 +159,24 @@ function App() {
       () => {}
     );
 
+    // Captura el video track para controlar el flash del celular
+    startPromise.then(() => {
+      const timer = setTimeout(() => {
+        const video = document.querySelector('#warranty-barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        if (track) {
+          videoTrackRef.current = track;
+          try {
+            const caps = track.getCapabilities?.();
+            setTorchSupported(Boolean(caps && caps.torch));
+          } catch {
+            setTorchSupported(false);
+          }
+        }
+      }, 800);
+      return () => clearTimeout(timer);
+    }).catch(() => {});
+
     startPromise.catch(() => {
       if (!cancelled) {
         setError('No se pudo acceder a la cámara');
@@ -165,12 +186,26 @@ function App() {
 
     return () => {
       cancelled = true;
+      videoTrackRef.current = null;
+      setTorchOn(false);
+      setTorchSupported(false);
       startPromise
         .catch(() => {})
         .then(() => scanner.stop().then(() => scanner.clear()))
         .catch(() => {});
     };
   }, [scanning]);
+
+  const toggleTorch = async () => {
+    const track = videoTrackRef.current;
+    if (!track) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
+      setTorchOn(!torchOn);
+    } catch {
+      // El dispositivo no soporta control de flash
+    }
+  };
 
   const validate = async () => {
     const clean = imei.trim();
@@ -320,13 +355,38 @@ function App() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <strong style={{ fontSize: '16px' }}>Escanear IMEI o SN</strong>
-              <button
-                type="button"
-                onClick={() => setScanning(false)}
-                style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#888' }}
-              >
-                ✕
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {torchSupported && (
+                  <button
+                    type="button"
+                    title={torchOn ? 'Apagar flash' : 'Encender flash'}
+                    onClick={toggleTorch}
+                    style={{
+                      background: torchOn ? '#fff3e0' : 'none',
+                      border: torchOn ? '2px solid #ff6900' : '2px solid transparent',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: torchOn ? '#ff6900' : '#666',
+                    }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill={torchOn ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
+                      <line x1="6" y1="6" x2="18" y2="6" />
+                      <line x1="12" y1="12" x2="12" y2="12" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setScanning(false)}
+                  style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#888' }}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <p style={{ color: '#666', fontSize: '13px', marginBottom: '10px' }}>
               Apunta la cámara al código de barras
