@@ -9,6 +9,7 @@ export const projectController = {
   async getById(req, res) {
     const project = await projectRepository.findById(req.params.project_id);
     if (!project) throw new HttpError(404, 'Project not found');
+    project.deviceModelIds = await projectRepository.findDeviceModelIds(project.projectId);
     res.json(project);
   },
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { projectService } from '../services/api';
+import { projectService, smartphoneModelService } from '../services/api';
 
 function ProjectForm({ project, onSave, onCancel }) {
   const [formData, setFormData] = useState({
@@ -11,6 +11,15 @@ function ProjectForm({ project, onSave, onCancel }) {
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [allModels, setAllModels] = useState([]);
+  const [selectedModelIds, setSelectedModelIds] = useState([]);
+  const [modelSearch, setModelSearch] = useState('');
+
+  useEffect(() => {
+    smartphoneModelService.getSmartphoneModels()
+      .then(res => setAllModels(res.data))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (project) {
@@ -20,8 +29,18 @@ function ProjectForm({ project, onSave, onCancel }) {
         status: project.status || 'active',
         limiter_per_client: project.limiterPerClient || 0,
       });
+      // Cargar los modelos ya asignados al proyecto
+      projectService.getProject(project.projectId)
+        .then(res => setSelectedModelIds(res.data.deviceModelIds || []))
+        .catch(() => setSelectedModelIds([]));
     }
   }, [project]);
+
+  const toggleModel = (modelId) => {
+    setSelectedModelIds(prev =>
+      prev.includes(modelId) ? prev.filter(id => id !== modelId) : [...prev, modelId]
+    );
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -37,11 +56,12 @@ function ProjectForm({ project, onSave, onCancel }) {
     setError('');
 
     try {
+      const payload = { ...formData, device_model_ids: selectedModelIds };
       if (project) {
-        await projectService.updateProject(project.projectId, formData);
+        await projectService.updateProject(project.projectId, payload);
         setMessage('Proyecto actualizado exitosamente!');
       } else {
-        await projectService.createProject(formData);
+        await projectService.createProject(payload);
         setMessage('Proyecto creado exitosamente!');
       }
       
@@ -117,6 +137,67 @@ function ProjectForm({ project, onSave, onCancel }) {
           />
           <p style={{ margin: '0.5rem 0 0', fontSize: '0.8rem', color: '#666' }}>
             Número máximo de entregas por cliente (CI) en este proyecto. 0 significa sin límite.
+          </p>
+        </div>
+
+        {/* Modelos de dispositivos disponibles para el proyecto */}
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+            Modelos Disponibles ({selectedModelIds.length} seleccionados):
+          </label>
+          <input
+            type="text"
+            placeholder="Buscar modelo..."
+            value={modelSearch}
+            onChange={(e) => setModelSearch(e.target.value)}
+            style={{ width: '100%', padding: '0.55rem 0.9rem', marginBottom: '0.5rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.875rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
+          />
+          <div style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '10px', backgroundColor: '#f8f9fa' }}>
+            {allModels
+              .filter(m => {
+                const q = modelSearch.toLowerCase();
+                if (!q) return true;
+                return (m.modelName || '').toLowerCase().includes(q)
+                  || (m.skuName || '').toLowerCase().includes(q)
+                  || String(m.productId || '').includes(q);
+              })
+              .map(m => {
+                const selected = selectedModelIds.includes(m.smartphoneModelId);
+                return (
+                  <div
+                    key={m.smartphoneModelId}
+                    onClick={() => toggleModel(m.smartphoneModelId)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '0.6rem',
+                      padding: '0.55rem 0.9rem', cursor: 'pointer',
+                      borderBottom: '1px solid #eee',
+                      backgroundColor: selected ? '#e3ecfd' : 'transparent'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => {}}
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ pointerEvents: 'none', accentColor: '#5470c6', width: '16px', height: '16px' }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '0.875rem', color: '#1a2340', fontWeight: 600 }}>{m.modelName}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#888', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {m.skuName}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            {allModels.length === 0 && (
+              <div style={{ padding: '1rem', textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
+                No hay modelos registrados
+              </div>
+            )}
+          </div>
+          <p style={{ margin: '0.5rem 0 0', fontSize: '0.8rem', color: '#666' }}>
+            Selecciona los modelos de smartphone que se pueden entregar en este proyecto.
           </p>
         </div>
 

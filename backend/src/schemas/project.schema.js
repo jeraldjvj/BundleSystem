@@ -9,6 +9,7 @@ export const createProjectSchema = z.object({
   start_date: z.coerce.date(),
   status: z.string().max(50).optional(),
   limiter_per_client: z.coerce.number().int().min(0).default(0),
+  device_model_ids: z.array(z.coerce.number().int().positive()).max(500).optional(),
 });
 
 export const updateProjectSchema = createProjectSchema.partial();

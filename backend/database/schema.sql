@@ -43,6 +43,21 @@ ENGINE = InnoDB
 AUTO_INCREMENT = 2
 DEFAULT CHARACTER SET = utf8mb3;
 
+-- -----------------------------------------------------
+-- Table `bundle_system`.`project_device_available`
+-- -----------------------------------------------------
+
+CREATE TABLE `project_device_available` (
+  `project_device_available_id` int NOT NULL,
+  `project_id` int NOT NULL,
+  `smartphone_model_id` int NOT NULL,
+  PRIMARY KEY (`project_device_available_id`),
+  KEY `project_id_idx` (`project_id`),
+  KEY `smartphone_model_id_idx` (`smartphone_model_id`),
+  CONSTRAINT `project_id` FOREIGN KEY (`project_id`) REFERENCES `project` (`project_id`),
+  CONSTRAINT `smartphone_model_id` FOREIGN KEY (`smartphone_model_id`) REFERENCES `smartphone_model` (`smartphone_model_id`))
+ENGINE = InnoDB
+DEFAULT CHARACTERSET = utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- -----------------------------------------------------
 -- Table `bundle_system`.`user`
