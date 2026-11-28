@@ -134,6 +134,7 @@ const SERVICE_CENTERS = {
       city: 'Santa Cruz',
       address: 'Calle Cañada Strongest # 351, atrás de IMCRUZ, Segundo anillo',
       phone: '+591 78018050',
+      mapUrl: 'https://maps.app.goo.gl/1RK8EGEJoGZHWD5o9',
     },
     {
       city: 'Cochabamba',
