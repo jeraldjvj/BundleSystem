@@ -129,8 +129,8 @@ router.get('/public/warranty/:imei', lookupLimiter, asyncHandler(async (req, res
   }
 
   const [rows] = await pool.query(
-    `SELECT s.imei_1, s.imei_2, s.serial_number,
-            m.model_name, m.sku, m.ram, m.rom, m.color
+    `SELECT s.imei_1, s.tag_model,
+            m.model_name, m.sku_name, m.ram, m.rom, m.color_eng
      FROM smartphones_database s
      JOIN smartphone_model m ON m.smartphone_model_id = s.smartphone_model_id
      WHERE s.imei_1 = ?
