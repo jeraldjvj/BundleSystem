@@ -334,6 +334,20 @@ function App() {
         )}
       </div>
 
+      <div style={{
+        marginTop: '16px',
+        maxWidth: '480px',
+        width: '100%',
+        textAlign: 'center',
+        color: '#888',
+        fontSize: '13px',
+        lineHeight: '1.6',
+      }}>
+        <strong style={{ color: '#666' }}>Nota:</strong> Si es un Smartphone coloca el IMEI 1.
+        <br />
+        Si es una Tablet coloca el número de serie (SN).
+      </div>
+
       {scanning && (
         <div
           style={{
