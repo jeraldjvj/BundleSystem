@@ -23,6 +23,11 @@ export const smartphoneModelController = {
     res.json(smartphoneModel);
   },
 
+  async bulkCreate(req, res) {
+    const result = await smartphoneModelRepository.bulkCreate(req.body.models);
+    res.status(201).json(result);
+  },
+
   async remove(req, res) {
     const deleted = await smartphoneModelRepository.remove(req.params.smartphone_model_id);
     if (!deleted) throw new HttpError(404, 'Smartphone model not found');

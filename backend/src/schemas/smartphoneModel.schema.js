@@ -14,3 +14,7 @@ export const createSmartphoneModelSchema = z.object({
 });
 
 export const updateSmartphoneModelSchema = createSmartphoneModelSchema.partial();
+
+export const bulkCreateSmartphoneModelSchema = z.object({
+  models: z.array(createSmartphoneModelSchema).min(1).max(15000),
+});

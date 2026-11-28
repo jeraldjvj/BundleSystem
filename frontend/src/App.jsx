@@ -24,6 +24,7 @@ import BundleAssignForm from './components/BundleAssignForm';
 import SmartphoneForm from './components/SmartphoneForm';
 import SmartphoneList from './components/SmartphoneList';
 import SmartphoneImport from './components/SmartphoneImport';
+import SmartphoneModelImport from './components/SmartphoneModelImport';
 import BundleDeliveryForm from './components/BundleDeliveryForm';
 import BundleShareForm from './components/BundleShareForm';
 import ReceiveBundles from './components/ReceiveBundles';
@@ -53,6 +54,7 @@ function AppContent() {
   const [editingSmartphoneModel, setEditingSmartphoneModel] = useState(null);
   const [showSmartphoneModelForm, setShowSmartphoneModelForm] = useState(false);
   const [smartphoneModelListRefresh, setSmartphoneModelListRefresh] = useState(0);
+  const [showSmartphoneModelImport, setShowSmartphoneModelImport] = useState(false);
   const [editingDistributor, setEditingDistributor] = useState(null);
   const [showDistributorForm, setShowDistributorForm] = useState(false);
   const [distributorListRefresh, setDistributorListRefresh] = useState(0);
@@ -262,6 +264,11 @@ function AppContent() {
   const handleSmartphoneModelCancel = () => {
     setShowSmartphoneModelForm(false);
     setEditingSmartphoneModel(null);
+  };
+
+  const handleSmartphoneModelImportComplete = () => {
+    setShowSmartphoneModelImport(false);
+    setSmartphoneModelListRefresh(prev => prev + 1);
   };
 
   const handleEditDistributor = (distributor) => {
@@ -483,7 +490,12 @@ function AppContent() {
 
         {currentView === 'smartphoneModels' && canAccessManagement ? (
           <>
-            {showSmartphoneModelForm ? (
+            {showSmartphoneModelImport ? (
+              <SmartphoneModelImport
+                onImportComplete={handleSmartphoneModelImportComplete}
+                onCancel={() => setShowSmartphoneModelImport(false)}
+              />
+            ) : showSmartphoneModelForm ? (
               <SmartphoneModelForm 
                 smartphoneModel={editingSmartphoneModel} 
                 onSave={handleSmartphoneModelSave} 
@@ -491,7 +503,7 @@ function AppContent() {
               />
             ) : (
               <div style={{ width: '100%', maxWidth: '100%' }}>
-                <SmartphoneModelList onEdit={handleEditSmartphoneModel} onRefresh={smartphoneModelListRefresh} onCreate={handleCreateSmartphoneModel} />
+                <SmartphoneModelList onEdit={handleEditSmartphoneModel} onRefresh={smartphoneModelListRefresh} onCreate={handleCreateSmartphoneModel} onImport={() => setShowSmartphoneModelImport(true)} />
               </div>
             )}
           </>

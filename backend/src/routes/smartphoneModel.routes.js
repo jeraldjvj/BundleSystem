@@ -7,6 +7,7 @@ import {
   smartphoneModelIdSchema,
   createSmartphoneModelSchema,
   updateSmartphoneModelSchema,
+  bulkCreateSmartphoneModelSchema,
 } from '../schemas/smartphoneModel.schema.js';
 
 const router = Router();
@@ -14,6 +15,7 @@ const router = Router();
 router.get('/', asyncHandler(smartphoneModelController.getAll));
 router.get('/:smartphone_model_id', validate(smartphoneModelIdSchema, 'params'), asyncHandler(smartphoneModelController.getById));
 router.post('/', requireRole('Office Manager'), validate(createSmartphoneModelSchema), asyncHandler(smartphoneModelController.create));
+router.post('/bulk', requireRole('Office Manager'), validate(bulkCreateSmartphoneModelSchema), asyncHandler(smartphoneModelController.bulkCreate));
 router.patch(
   '/:smartphone_model_id',
   requireRole('Office Manager'),

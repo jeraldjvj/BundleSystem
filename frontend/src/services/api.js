@@ -96,6 +96,7 @@ export const smartphoneModelService = {
   createSmartphoneModel: (data) => api.post('/smartphone-models', data),
   updateSmartphoneModel: (id, data) => api.patch(`/smartphone-models/${id}`, data),
   deleteSmartphoneModel: (id) => api.delete(`/smartphone-models/${id}`),
+  bulkCreateSmartphoneModels: (data) => api.post('/smartphone-models/bulk', data),
 };
 
 export const distributorService = {
