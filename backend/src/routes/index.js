@@ -16,7 +16,7 @@ import { pool } from '../config/database.js';
 import { HttpError } from '../utils/HttpError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { authenticate } from '../middlewares/auth.js';
-import { loginLimiter, changePasswordLimiter } from '../middlewares/rateLimiter.js';
+import { loginLimiter, changePasswordLimiter, lookupLimiter } from '../middlewares/rateLimiter.js';
 import { logAuthEvent } from '../utils/authLogger.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -119,6 +119,31 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     next(error);
   }
 });
+
+// Endpoint público (sin autenticación): validación de garantía por IMEI
+// Expone solo datos no sensibles del dispositivo y su modelo
+router.get('/public/warranty/:imei', lookupLimiter, asyncHandler(async (req, res) => {
+  const imei = String(req.params.imei || '').trim();
+  if (!/^\d{15}$/.test(imei)) {
+    throw new HttpError(400, 'El IMEI debe tener exactamente 15 dígitos');
+  }
+
+  const [rows] = await pool.query(
+    `SELECT s.imei_1, s.imei_2, s.serial_number,
+            m.model_name, m.sku, m.ram, m.rom, m.color
+     FROM smartphones_database s
+     JOIN smartphone_model m ON m.smartphone_model_id = s.smartphone_model_id
+     WHERE s.imei_1 = ?
+     LIMIT 1`,
+    [imei]
+  );
+
+  if (rows.length === 0) {
+    throw new HttpError(404, 'El IMEI no se encuentra registrado');
+  }
+
+  res.json({ device: rows[0] });
+}));
 
 // Todas las rutas siguientes requieren un JWT válido y un usuario activo
 router.use(authenticate);
