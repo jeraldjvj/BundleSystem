@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import TorchButton from './TorchButton';
 import { bundleService, projectService, bundleModelService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -26,6 +27,7 @@ function BundleForm({ bundle, onSave, onCancel }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [videoTrack, setVideoTrack] = useState(null);
   const scannerRef = useRef(null);
 
   // Escáner de código de barras por cámara
@@ -65,6 +67,16 @@ function BundleForm({ bundle, onSave, onCancel }) {
       () => {}
     );
 
+    startPromise.then(() => {
+      // Captura el video track para el botón de flash
+      setTimeout(() => {
+        if (cancelled) return;
+        const video = document.querySelector('#bundle-form-barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        setVideoTrack(track || null);
+      }, 800);
+    }).catch(() => {});
+
     startPromise.catch(err => {
       if (!cancelled) {
         setError('No se pudo acceder a la cámara: ' + err);
@@ -74,6 +86,7 @@ function BundleForm({ bundle, onSave, onCancel }) {
 
     return () => {
       cancelled = true;
+      setVideoTrack(null);
       startPromise
         .catch(() => {})
         .then(() => scanner.stop().then(() => scanner.clear()))
@@ -304,7 +317,10 @@ function BundleForm({ bundle, onSave, onCancel }) {
                 ✕
               </button>
             </div>
-            <div id="bundle-form-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="bundle-form-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+              <TorchButton track={videoTrack} />
+            </div>
             <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.75rem', textAlign: 'center' }}>
               Apunta la cámara al código de barras
             </p>

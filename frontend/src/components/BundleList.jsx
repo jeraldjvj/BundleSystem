@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import TorchButton from './TorchButton';
 import { bundleService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -12,6 +13,7 @@ function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 100;
   const [showScanner, setShowScanner] = useState(false);
+  const [videoTrack, setVideoTrack] = useState(null);
   const scannerRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -112,6 +114,16 @@ function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory
       () => {}
     );
 
+    startPromise.then(() => {
+      // Captura el video track para el botón de flash
+      setTimeout(() => {
+        if (cancelled) return;
+        const video = document.querySelector('#barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        setVideoTrack(track || null);
+      }, 800);
+    }).catch(() => {});
+
     startPromise.catch(err => {
       if (!cancelled) {
         setError('No se pudo acceder a la cámara: ' + err);
@@ -121,6 +133,7 @@ function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory
 
     return () => {
       cancelled = true;
+      setVideoTrack(null);
       // Detener solo cuando start() haya terminado para evitar errores de estado
       startPromise
         .catch(() => {})
@@ -503,7 +516,10 @@ function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory
                 ✕
               </button>
             </div>
-            <div id="barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '4px' }}></div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '4px' }}></div>
+              <TorchButton track={videoTrack} />
+            </div>
             <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.75rem', textAlign: 'center' }}>
               Apunta la cámara al código de barras del número de serie
             </p>

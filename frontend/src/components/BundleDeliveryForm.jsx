@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import TorchButton from './TorchButton';
 import { bundleService, smartphoneService, storeService, bundleDeliveredService } from '../services/api';
 import { compressImage } from '../utils/imageCompression';
 import { useAuth } from '../context/AuthContext';
@@ -87,6 +88,7 @@ function BundleDeliveryForm({ onSave, onCancel }) {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const [scanTarget, setScanTarget] = useState(null); // 'serial' | 'imei'
+  const [videoTrack, setVideoTrack] = useState(null);
     const scannerRef = useRef(null);
 
   // Algoritmo de Luhn (módulo 10): duplica dígitos en posiciones pares
@@ -151,7 +153,8 @@ function BundleDeliveryForm({ onSave, onCancel }) {
       }
     }, 600);
 
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { cancelled = true;
+      setVideoTrack(null); clearTimeout(timer); };
   }, [serialInput, user.userId]);
 
   // Verificación automática del IMEI con debounce
@@ -245,6 +248,16 @@ function BundleDeliveryForm({ onSave, onCancel }) {
       },
       () => {}
     );
+
+    startPromise.then(() => {
+      // Captura el video track para el botón de flash
+      setTimeout(() => {
+        if (cancelled) return;
+        const video = document.querySelector('#delivery-barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        setVideoTrack(track || null);
+      }, 800);
+    }).catch(() => {});
 
     startPromise.catch(err => {
       if (!cancelled) {
@@ -661,7 +674,10 @@ function BundleDeliveryForm({ onSave, onCancel }) {
                 ✕
               </button>
             </div>
-            <div id="delivery-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="delivery-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+              <TorchButton track={videoTrack} />
+            </div>
             <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.75rem', textAlign: 'center' }}>
               Apunta la cámara al código de barras
             </p>

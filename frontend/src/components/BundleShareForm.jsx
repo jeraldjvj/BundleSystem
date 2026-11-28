@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import TorchButton from './TorchButton';
 import { bundleService, userService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -38,6 +39,7 @@ function BundleShareForm() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [scanTarget, setScanTarget] = useState(null); // 'serial' | 'miId'
+  const [videoTrack, setVideoTrack] = useState(null);
   const scannerRef = useRef(null);
   const [outgoingTransfers, setOutgoingTransfers] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
@@ -104,7 +106,8 @@ function BundleShareForm() {
       }
     }, 600);
 
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { cancelled = true;
+      setVideoTrack(null); clearTimeout(timer); };
   }, [serialInput, user.userId]);
 
   // Verificación automática del MI ID destino (al escribir o escanear)
@@ -168,6 +171,16 @@ function BundleShareForm() {
       },
       () => {}
     );
+    startPromise.then(() => {
+      // Captura el video track para el botón de flash
+      setTimeout(() => {
+        if (cancelled) return;
+        const video = document.querySelector('#share-barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        setVideoTrack(track || null);
+      }, 800);
+    }).catch(() => {});
+
     startPromise.catch(err => {
       if (!cancelled) { setError('No se pudo acceder a la cámara: ' + err); setScanTarget(null); }
     });
@@ -396,7 +409,10 @@ function BundleShareForm() {
               <h3 style={{ margin: 0, color: '#1a2340' }}>Escanear {scanTarget === 'serial' ? 'Número de Serie' : 'MI ID'}</h3>
               <button type="button" onClick={() => setScanTarget(null)} style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#666' }}>✕</button>
             </div>
-            <div id="share-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="share-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+              <TorchButton track={videoTrack} />
+            </div>
             <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.75rem', textAlign: 'center' }}>
               Apunta la cámara al código de barras
             </p>

@@ -356,29 +356,6 @@ function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <strong style={{ fontSize: '16px' }}>Escanear IMEI o SN</strong>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {torchSupported && (
-                  <button
-                    type="button"
-                    title={torchOn ? 'Apagar flash' : 'Encender flash'}
-                    onClick={toggleTorch}
-                    style={{
-                      background: torchOn ? '#fff3e0' : 'none',
-                      border: torchOn ? '2px solid #ff6900' : '2px solid transparent',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      padding: '4px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      color: torchOn ? '#ff6900' : '#666',
-                    }}
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill={torchOn ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
-                      <line x1="6" y1="6" x2="18" y2="6" />
-                      <line x1="12" y1="12" x2="12" y2="12" />
-                    </svg>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => setScanning(false)}
@@ -391,7 +368,36 @@ function App() {
             <p style={{ color: '#666', fontSize: '13px', marginBottom: '10px' }}>
               Apunta la cámara al código de barras
             </p>
-            <div id="warranty-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="warranty-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+              {torchSupported && (
+                <button
+                  type="button"
+                  title={torchOn ? 'Apagar flash' : 'Encender flash'}
+                  onClick={toggleTorch}
+                  style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    zIndex: 10,
+                    background: torchOn ? 'rgba(255,105,0,0.9)' : 'rgba(0,0,0,0.5)',
+                    border: torchOn ? '2px solid #fff' : '2px solid rgba(255,255,255,0.6)',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    padding: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: '#fff',
+                  }}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill={torchOn ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
+                    <line x1="6" y1="6" x2="18" y2="6" />
+                    <line x1="12" y1="12" x2="12" y2="12" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
