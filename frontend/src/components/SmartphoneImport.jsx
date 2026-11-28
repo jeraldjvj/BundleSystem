@@ -10,6 +10,7 @@ function SmartphoneImport({ onImportComplete, onCancel }) {
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [finished, setFinished] = useState(false);
 
   const processFile = (selectedFile) => {
     if (!selectedFile) return;
@@ -112,9 +113,7 @@ function SmartphoneImport({ onImportComplete, onCancel }) {
       }
 
       setSuccess(message);
-      setTimeout(() => {
-        onImportComplete();
-      }, 1500);
+      setFinished(true);
     } catch (err) {
       console.error('Error details:', err.response?.data);
       const errorMsg = err.response?.data?.error || err.response?.data?.message || err.message;
@@ -300,6 +299,17 @@ function SmartphoneImport({ onImportComplete, onCancel }) {
         )}
 
         <div style={{ display: 'flex', gap: '1rem' }}>
+          {finished ? (
+            <button onClick={onImportComplete} style={{
+              flex: 1, padding: '0.8rem', border: 'none', borderRadius: '10px', cursor: 'pointer',
+              background: 'linear-gradient(135deg, #5470c6, #2d3f6e)',
+              color: 'white', fontSize: '1rem', fontWeight: 'bold',
+              boxShadow: '0 4px 14px rgba(84,112,198,0.3)'
+            }}>
+              Volver a la lista
+            </button>
+          ) : (
+            <>
           <button onClick={handleImport} disabled={loading || previewData.length === 0} style={{
             flex: 1, padding: '0.8rem', border: 'none', borderRadius: '10px',
             cursor: (loading || previewData.length === 0) ? 'not-allowed' : 'pointer',
@@ -316,6 +326,8 @@ function SmartphoneImport({ onImportComplete, onCancel }) {
           }}>
             Cancelar
           </button>
+            </>
+          )}
         </div>
       </div>
     </div>
