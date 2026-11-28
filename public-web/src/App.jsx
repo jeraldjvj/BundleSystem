@@ -99,7 +99,23 @@ const styles = {
 
 // Servicios técnicos por distribuidor y ciudad
 const SERVICE_CENTERS = {
-  'MAURICIO LTDA.': [],
+  'MAURICIO LTDA.': [
+    {
+      city: 'La Paz',
+      address: 'Calle Heriberto Gutierrez N 2366 entre Rosendo Gutierrez y Belisario Salinas',
+      phone: '+591 57060589',
+    },
+    {
+      city: 'Santa Cruz',
+      address: 'Av. Banzer entre Calle Los Penocos y Calle Los Ambaibos',
+      phone: '+591 71548548',
+    },
+    {
+      city: 'Cochabamba',
+      address: 'Av. Confederaciones entre Calle Fortin Alihuata y Calle Fortin Vanguardia',
+      phone: '+591 79989999',
+    },
+  ],
   'WANYU': [
     {
       city: 'La Paz',
