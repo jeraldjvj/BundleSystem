@@ -175,12 +175,12 @@ function App() {
             </div>
             <table style={styles.table}>
               <tbody>
+                <Row label="Distribuidor" value={device.distributor_name} />
                 <Row label="IMEI / SN" value={device.imei_1} />
                 <Row label="Modelo" value={device.model_name} />
                 <Row label="RAM" value={device.ram} />
                 <Row label="Almacenamiento" value={device.rom} />
                 <Row label="Color" value={device.color_eng} />
-                <Row label="Distribuidor" value={device.distributor_name} />
               </tbody>
             </table>
           </div>
