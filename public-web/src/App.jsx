@@ -255,6 +255,7 @@ function App() {
           alt="Xiaomi"
           style={{ width: '72px', height: '72px', borderRadius: '16px', marginBottom: '10px' }}
         />
+        <div style={{ ...styles.logo, marginBottom: '4px' }}>Xiaomi Bolivia</div>
         <div style={styles.subtitle}>Verificación de garantía del dispositivo</div>
 
         <div style={{ position: 'relative', width: '100%' }}>
