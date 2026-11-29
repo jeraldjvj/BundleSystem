@@ -379,6 +379,12 @@ function App() {
           </button>
         </div>
 
+        {imei.length > 0 && imei.length < 15 && (
+          <div style={{ marginTop: '8px', fontSize: '13px', color: '#ff6900', fontWeight: 500, textAlign: 'left', paddingLeft: '4px' }}>
+            Faltan {15 - imei.length} caracteres
+          </div>
+        )}
+
         <button
           style={{ ...styles.button, opacity: loading ? 0.7 : 1 }}
           onClick={validate}
