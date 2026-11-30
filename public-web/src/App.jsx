@@ -124,11 +124,13 @@ const SERVICE_CENTERS = {
       city: 'La Paz',
       address: 'Av. Buenos Aires y Calle Tumusla, Edificio 14 de Septiembre',
       phone: '+591 60605742',
+      mapUrl: 'https://maps.app.goo.gl/FBwWNipnPq3ckZXu8?g_st=aw',
     },
     {
       city: 'El Alto',
-      address: 'Av. Franco Valle y Calle 1, (Ceja El Alto)',
+      address: 'Av. Franco Valle y Calle 1, Galería Cristian Oficina 9, Subsuelo (Ceja El Alto)',
       phone: '+591 78877112',
+      mapUrl: 'https://maps.app.goo.gl/wTmJiUQycEaWBDHH8',
     },
     {
       city: 'Santa Cruz',
