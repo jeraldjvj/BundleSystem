@@ -140,6 +140,7 @@ const SERVICE_CENTERS = {
       city: 'Cochabamba',
       address: 'Av. Ayacucho entre Calle Jordan y Calle Santiváñez, Acera Oeste # 378, Galería Ágata Oficina 4',
       phone: '+591 77977586 – +591 61786714',
+      mapUrl: 'https://maps.app.goo.gl/j15LNGXbzhmXEBa56?g_st=aw',
     },
   ],
 };
