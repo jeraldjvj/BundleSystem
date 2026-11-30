@@ -308,7 +308,7 @@ function App() {
 
       if (!res.ok) {
         setError(res.status === 404
-          ? 'El IMEI ingresado no se encuentra registrado en el sistema'
+          ? '✕  El IMEI ingresado no cuenta con Garantía en Bolivia'
           : data.error || 'Error al consultar el IMEI');
       } else {
         setDevice(data.device);
