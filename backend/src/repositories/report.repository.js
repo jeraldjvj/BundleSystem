@@ -33,12 +33,8 @@ export const reportRepository = {
     ].filter(Boolean);
     const deliveryWhere = delivCond.length ? `WHERE ${delivCond.join(' AND ')}` : '';
     const storeWhere = scope ? 'WHERE user_id IN (?)' : '';
-    // KPI Usuarios: sin scope = todos; City Manager = solo su equipo (sin él mismo)
-    const userWhere = scope
-      ? scope.managerId
-        ? 'WHERE user_id IN (?) AND user_id <> ?'
-        : 'WHERE user_id IN (?)'
-      : '';
+    // KPI Usuarios: sin scope = todos; City Manager = él mismo + su equipo
+    const userWhere = scope ? 'WHERE user_id IN (?)' : '';
 
     const [bundlesByStatus] = await pool.query(
       `SELECT status, COUNT(*) AS count FROM bundle b ${bundleWhere} GROUP BY status`,
@@ -137,7 +133,7 @@ export const reportRepository = {
       ...params, // deliveries
       ...params, // storesDelivered (tiendas donde se entregó)
       ...(scope ? [scope.userIds] : []), // stores (solo scope)
-      ...(scope ? (scope.managerId ? [scope.userIds, scope.managerId] : [scope.userIds]) : []), // users (solo scope)
+      ...(scope ? [scope.userIds] : []), // users (solo scope)
     ];
     const [[totals]] = await pool.query(`SELECT
       (SELECT COUNT(*) FROM bundle b ${bundleWhere}) AS bundles,
