@@ -33,6 +33,12 @@ export const reportRepository = {
     ].filter(Boolean);
     const deliveryWhere = delivCond.length ? `WHERE ${delivCond.join(' AND ')}` : '';
     const storeWhere = scope ? 'WHERE user_id IN (?)' : '';
+    // KPI Usuarios: sin scope = todos; City Manager = solo su equipo (sin él mismo)
+    const userWhere = scope
+      ? scope.managerId
+        ? 'WHERE user_id IN (?) AND user_id <> ?'
+        : 'WHERE user_id IN (?)'
+      : '';
 
     const [bundlesByStatus] = await pool.query(
       `SELECT status, COUNT(*) AS count FROM bundle b ${bundleWhere} GROUP BY status`,
@@ -131,6 +137,7 @@ export const reportRepository = {
       ...params, // deliveries
       ...params, // storesDelivered (tiendas donde se entregó)
       ...(scope ? [scope.userIds] : []), // stores (solo scope)
+      ...(scope ? (scope.managerId ? [scope.userIds, scope.managerId] : [scope.userIds]) : []), // users (solo scope)
     ];
     const [[totals]] = await pool.query(`SELECT
       (SELECT COUNT(*) FROM bundle b ${bundleWhere}) AS bundles,
@@ -139,7 +146,7 @@ export const reportRepository = {
       (SELECT COUNT(*) FROM bundle_delivered bd ${delivJoin} ${deliveryWhere}) AS deliveries,
       (SELECT COUNT(DISTINCT bd.store_code) FROM bundle_delivered bd ${delivJoin} ${deliveryWhere}) AS storesDelivered,
       (SELECT COUNT(*) FROM stores ${storeWhere}) AS stores,
-      (SELECT COUNT(*) FROM user) AS users,
+      (SELECT COUNT(*) FROM user ${userWhere}) AS users,
       (SELECT COUNT(*) FROM project) AS projects
     `, totalsParams);
 

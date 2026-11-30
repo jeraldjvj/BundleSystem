@@ -211,7 +211,21 @@ function ReportsDashboard() {
   });
 
   const canSeeProfiles = level !== 'field force';
-  const bundlesPieRef = useChart(canSeeProfiles && data && pieOption('Bandeos Disponibles por Usuario', data.bundlesAvailableByUser, ['50%', '55%'], 'name'));
+  // Bandeos entregados por ciudad: agrupa nombres de ciudad con distinta
+  // capitalización en una sola entrada (LA PAZ / La Paz → La Paz)
+  const cityAgg = {};
+  if (data) {
+    for (const r of data.deliveriesByCity) {
+      const raw = String(r.name || '').trim();
+      const key = raw ? raw.toUpperCase() : 'SIN CIUDAD';
+      cityAgg[key] = (cityAgg[key] || 0) + r.count;
+    }
+  }
+  const titleCaseCity = (str) => str.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  const deliveriesByCityPie = Object.entries(cityAgg)
+    .map(([k, count]) => ({ name: titleCaseCity(k), count }))
+    .sort((a, b) => b.count - a.count);
+  const bundlesPieRef = useChart(canSeeProfiles && data && pieOption('Bandeos Entregados por Ciudad', deliveriesByCityPie, ['50%', '55%'], 'name'));
   const storeBarRef = useChart(data && barOption('Entregas por Tienda', data.deliveriesByStore, 'store_name', '#91cc75'));
   // Solo primer nombre + primer apellido en las etiquetas del eje X
   const shortNameFormatter = (value) => {

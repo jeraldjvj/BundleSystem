@@ -22,7 +22,7 @@ router.get('/summary', asyncHandler(async (req, res) => {
        )`,
       [userId]
     );
-    scope = { userIds: [Number(userId), ...subs.map(r => r.user_id)] };
+    scope = { userIds: [Number(userId), ...subs.map(r => r.user_id)], managerId: Number(userId) };
   } else if (level !== 'office manager' && level !== 'admin') {
     // Field Force u otro: solo lo propio
     scope = { userIds: [Number(userId)] };
