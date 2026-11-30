@@ -102,7 +102,7 @@ const SERVICE_CENTERS = {
   'MAURICIO LTDA.': [
     {
       city: 'La Paz',
-      address: 'Calle Heriberto Gutierrez N 2366 entre Rosendo Gutierrez y Belisario Salinas',
+      address: 'Calle Heriberto Gutierrez # 2366 entre Rosendo Gutierrez y Belisario Salinas',
       phone: '+591 57060589',
       mapUrl: 'https://maps.app.goo.gl/keHZMi74tszMRxMr8',
     },
@@ -122,12 +122,12 @@ const SERVICE_CENTERS = {
   'WANYU': [
     {
       city: 'La Paz',
-      address: 'Av. Buenos Aires Calle Tumusla Ed. 14 de Septiembre',
+      address: 'Av. Buenos Aires y Calle Tumusla, Edificio 14 de Septiembre',
       phone: '+591 60605742',
     },
     {
       city: 'El Alto',
-      address: 'Av. Franco Valle y Calle 1 (Ceja El Alto)',
+      address: 'Av. Franco Valle y Calle 1, (Ceja El Alto)',
       phone: '+591 78877112',
     },
     {
@@ -138,7 +138,7 @@ const SERVICE_CENTERS = {
     },
     {
       city: 'Cochabamba',
-      address: 'Av. Ayacucho entre Calle Jordan y Calle Santiváñez, Acera oeste N 378, Galería Ágata Oficina 4',
+      address: 'Av. Ayacucho entre Calle Jordan y Calle Santiváñez, Acera Oeste # 378, Galería Ágata Oficina 4',
       phone: '+591 77977586 – +591 61786714',
     },
   ],
