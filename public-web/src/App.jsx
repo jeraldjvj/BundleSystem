@@ -119,7 +119,7 @@ const SERVICE_CENTERS = {
       mapUrl: 'https://maps.app.goo.gl/CrVbaBHPjJDcmKcz9',
     },
   ],
-  'WANYU': [
+  /*'WANYU': [
     {
       city: 'La Paz',
       address: 'Av. Buenos Aires y Calle Tumusla, Edificio 14 de Septiembre',
@@ -144,7 +144,7 @@ const SERVICE_CENTERS = {
       phone: '+591 77977586 – +591 61786714',
       mapUrl: 'https://maps.app.goo.gl/j15LNGXbzhmXEBa56?g_st=aw',
     },
-  ],
+  ],*/
 };
 
 // Separa los teléfonos (algunos contactos tienen 2 números) y genera
