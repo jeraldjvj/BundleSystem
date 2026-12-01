@@ -22,7 +22,7 @@ router.get('/transfers/history/all', asyncHandler(bundleController.allTransferHi
 router.get('/transfers/history', asyncHandler(bundleController.transferHistory));
 router.get('/:bundle_id', validate(bundleIdSchema, 'params'), asyncHandler(bundleController.getById));
 router.post('/', requireRole('Office Manager'), validate(createBundleSchema), asyncHandler(bundleController.create));
-router.post('/bulk', requireRole('Office Manager'), validate(bulkCreateBundleSchema), asyncHandler(bundleController.bulkCreate));
+router.post('/bulk', requireRole('Office Manager', 'City Manager'), validate(bulkCreateBundleSchema), asyncHandler(bundleController.bulkCreate));
 router.post(
   '/:bundle_id/assign',
   validate(bundleIdSchema, 'params'),

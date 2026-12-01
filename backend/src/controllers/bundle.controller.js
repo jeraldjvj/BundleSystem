@@ -126,7 +126,14 @@ export const bundleController = {
   },
 
   async bulkCreate(req, res) {
-    const result = await bundleRepository.bulkCreate(req.body.bundles);
+    let bundles = req.body.bundles;
+    // Un City Manager solo puede importar bandeos asignados a sí mismo:
+    // se ignora cualquier user_id del payload y se fuerza el suyo
+    const level = String(req.user.levelUser || '').toLowerCase();
+    if (level !== 'office manager' && level !== 'admin') {
+      bundles = bundles.map(b => ({ ...b, user_id: req.user.userId }));
+    }
+    const result = await bundleRepository.bulkCreate(bundles);
     res.status(201).json(result);
   },
 };
