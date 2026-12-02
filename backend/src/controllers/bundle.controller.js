@@ -56,6 +56,9 @@ export const bundleController = {
     if (String(target.status).toLowerCase() !== 'active') {
       throw new HttpError(400, 'El usuario destino está inactivo');
     }
+    if (target.levelUser === 'Inspector') {
+      throw new HttpError(400, 'No se pueden asignar bandeos a usuarios con nivel Inspector');
+    }
     // Solo Office Manager / City Manager pueden asignar bandeos ajenos;
     // cualquier otro usuario solo puede asignar los suyos
     const level = req.user.levelUser;
@@ -77,6 +80,10 @@ export const bundleController = {
   },
 
   async requestTransfer(req, res) {
+    const target = await userRepository.findById(req.body.new_user_id);
+    if (target?.levelUser === 'Inspector') {
+      throw new HttpError(400, 'No se pueden transferir bandeos a usuarios con nivel Inspector');
+    }
     const result = await bundleRepository.requestTransfer(
       req.params.bundle_id,
       req.body.new_user_id,
@@ -151,6 +158,10 @@ export const bundleController = {
         }
         if (String(target.status).toLowerCase() !== 'active') {
           results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `El usuario destino está inactivo` });
+          continue;
+        }
+        if (target.levelUser === 'Inspector') {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `No se pueden asignar bandeos a usuarios con nivel Inspector` });
           continue;
         }
 

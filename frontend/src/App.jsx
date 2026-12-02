@@ -381,7 +381,7 @@ function AppContent() {
 
   return (
     <div style={{ margin: 0, padding: 0, width: '100%', minHeight: '100vh', overflowX: 'hidden' }}>
-      <Navbar currentView={currentView} onViewChange={handleViewChange} canAccessManagement={canAccessManagement} canAccessBundles={canAccessBundles} canAccessDelivery={canAccessDelivery} />
+      <Navbar currentView={currentView} onViewChange={handleViewChange} canAccessManagement={canAccessManagement} canAccessBundles={canAccessBundles} canAccessDelivery={canAccessDelivery} canAccessReceive={!isInspector} />
       
       <main style={{ 
         backgroundColor: '#f8f9fa', 
@@ -670,7 +670,14 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'receiveBundles' && <ReceiveBundles />}
+        {currentView === 'receiveBundles' && !isInspector ? (
+          <ReceiveBundles />
+        ) : currentView === 'receiveBundles' && isInspector ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>El nivel Inspector no puede recibir bandeos.</p>
+          </div>
+        ) : null}
 
         {currentView === 'shareBundles' && canAccessDelivery ? (
           <BundleShareForm />

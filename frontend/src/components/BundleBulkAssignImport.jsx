@@ -105,7 +105,7 @@ function BundleBulkAssignImport({ onImportComplete, onCancel }) {
     try {
       const usersRes = await userService.getUsers();
       const activeUsers = usersRes.data
-        .filter(u => String(u.status).toLowerCase() === 'active')
+        .filter(u => String(u.status).toLowerCase() === 'active' && u.levelUser !== 'Inspector')
         .map(u => ({
           miId: u.miId,
           name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email || '',

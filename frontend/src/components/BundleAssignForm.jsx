@@ -20,7 +20,7 @@ function BundleAssignForm({ bundle, onSave, onCancel }) {
     try {
       const response = await userService.getUsers();
       // Excluir al usuario actualmente asignado
-      let list = response.data.filter(u => u.userId !== bundle.userId);
+      let list = response.data.filter(u => u.userId !== bundle.userId && u.levelUser !== 'Inspector');
 
       // City Manager solo ve: los field force de su propio equipo
       // (head_in_charge = su nombre) + todos los city/office managers
