@@ -125,6 +125,58 @@ export const bundleController = {
     res.json({ message: approve ? 'Transferencia aprobada' : 'Transferencia rechazada' });
   },
 
+  // Asignación masiva: cada fila es independiente — los errores de una no
+  // cancelan las demás; se reportan por serial en la respuesta
+  async bulkAssign(req, res) {
+    const { assignments } = req.body;
+    const results = { assigned: 0, errors: [] };
+
+    for (const row of assignments) {
+      const label = `${row.serial_number} → ${row.mi_id}`;
+      try {
+        const bundle = await bundleRepository.findBySerial(row.serial_number);
+        if (!bundle) {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `Serial no encontrado` });
+          continue;
+        }
+        if (bundle.status !== 'available') {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `El bandeo no está disponible (ya fue entregado)` });
+          continue;
+        }
+
+        const target = await userRepository.findByMiId(row.mi_id);
+        if (!target) {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `Usuario con MI ID no encontrado` });
+          continue;
+        }
+        if (String(target.status).toLowerCase() !== 'active') {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `El usuario destino está inactivo` });
+          continue;
+        }
+
+        // Misma regla que la asignación individual: no-OM solo asigna lo propio o de su equipo
+        const level = req.user.levelUser;
+        if (level !== 'Office Manager' && level !== 'admin') {
+          if (!(await bundleRepository.canView(bundle, req.user))) {
+            results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `No tienes permiso sobre este bandeo` });
+            continue;
+          }
+        }
+
+        const assigned = await bundleRepository.assign(bundle.bundleId, target.userId, req.user.userId);
+        if (!assigned || assigned.error) {
+          results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: assigned?.error || 'No se pudo asignar' });
+          continue;
+        }
+        results.assigned += 1;
+      } catch (err) {
+        results.errors.push({ serial_number: row.serial_number, mi_id: row.mi_id, error: `Error inesperado al asignar` });
+      }
+    }
+
+    res.json(results);
+  },
+
   async bulkCreate(req, res) {
     let bundles = req.body.bundles;
     // Un City Manager solo puede importar bandeos asignados a sí mismo:

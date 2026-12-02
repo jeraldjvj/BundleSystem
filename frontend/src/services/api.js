@@ -122,6 +122,7 @@ export const bundleService = {
   getBundle: (id) => api.get(`/bundles/${id}`),
   createBundle: (data) => api.post('/bundles', data),
   bulkCreateBundles: (data) => api.post('/bundles/bulk', data),
+  bulkAssignBundles: (data) => api.post('/bundles/bulk-assign', data),
   updateBundle: (id, data) => api.patch(`/bundles/${id}`, data),
   assignBundle: (id, data) => api.post(`/bundles/${id}/assign`, data),
   requestTransfer: (id, data) => api.post(`/bundles/${id}/transfer-request`, data),

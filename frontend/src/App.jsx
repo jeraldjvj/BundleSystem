@@ -20,6 +20,7 @@ import DistributorList from './components/DistributorList';
 import BundleForm from './components/BundleForm';
 import BundleList from './components/BundleList';
 import BundleImport from './components/BundleImport';
+import BundleBulkAssignImport from './components/BundleBulkAssignImport';
 import BundleAssignForm from './components/BundleAssignForm';
 import SmartphoneForm from './components/SmartphoneForm';
 import SmartphoneList from './components/SmartphoneList';
@@ -61,6 +62,7 @@ function AppContent() {
   const [editingBundle, setEditingBundle] = useState(null);
   const [showBundleForm, setShowBundleForm] = useState(false);
   const [showBundleImport, setShowBundleImport] = useState(false);
+  const [showBundleBulkAssign, setShowBundleBulkAssign] = useState(false);
   const [assigningBundle, setAssigningBundle] = useState(null);
   const [showBundleAssign, setShowBundleAssign] = useState(false);
   const [bundleListRefresh, setBundleListRefresh] = useState(0);
@@ -90,6 +92,7 @@ function AppContent() {
     setEditingDistributor(null);
     setShowBundleForm(false);
     setShowBundleImport(false);
+    setShowBundleBulkAssign(false);
     setShowBundleAssign(false);
     setEditingBundle(null);
     setAssigningBundle(null);
@@ -146,6 +149,10 @@ function AppContent() {
     setShowBundleImport(true);
   };
 
+  const handleBulkAssignBundle = () => {
+    setShowBundleBulkAssign(true);
+  };
+
   const handleBundleSave = () => {
     setShowBundleForm(false);
     setEditingBundle(null);
@@ -157,6 +164,13 @@ function AppContent() {
     setEditingBundle(null);
   };
 
+  const handleBundleBulkAssignComplete = () => {
+    setShowBundleBulkAssign(false);
+    setBundleListRefresh(prev => prev + 1);
+  };
+  const handleBundleBulkAssignCancel = () => {
+    setShowBundleBulkAssign(false);
+  };
   const handleBundleImportComplete = () => {
     setShowBundleImport(false);
     setBundleListRefresh(prev => prev + 1);
@@ -516,7 +530,12 @@ function AppContent() {
 
         {currentView === 'bundles' && canAccessBundles ? (
           <>
-            {showBundleImport ? (
+            {showBundleBulkAssign ? (
+              <BundleBulkAssignImport
+                onImportComplete={handleBundleBulkAssignComplete}
+                onCancel={handleBundleBulkAssignCancel}
+              />
+            ) : showBundleImport ? (
               <BundleImport
                 onImportComplete={handleBundleImportComplete}
                 onCancel={handleBundleImportCancel}
@@ -538,6 +557,7 @@ function AppContent() {
                 onEdit={handleEditBundle}
                 onCreate={handleCreateBundle}
                 onImport={handleImportBundle}
+                onBulkAssign={handleBulkAssignBundle}
                 onAssign={handleAssignBundle}
                 onRefresh={bundleListRefresh}
               />

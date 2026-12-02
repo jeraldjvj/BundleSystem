@@ -4,7 +4,7 @@ import TorchButton from './TorchButton';
 import { bundleService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
-function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory = false }) {
+function BundleList({ onEdit, onCreate, onImport, onBulkAssign, onAssign, onRefresh, inventory = false }) {
   const { user } = useAuth();
   const canEditBundles = user?.levelUser === 'Office Manager' || user?.levelUser === 'admin';
   const [bundles, setBundles] = useState([]);
@@ -207,6 +207,12 @@ function BundleList({ onEdit, onCreate, onImport, onAssign, onRefresh, inventory
         </div>
         {!inventory && (
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button onClick={onBulkAssign} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            Asignar Masivo desde Excel
+          </button>
           <button onClick={onImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>

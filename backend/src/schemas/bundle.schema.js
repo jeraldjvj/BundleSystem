@@ -20,3 +20,10 @@ export const assignBundleSchema = z.object({
 export const bulkCreateBundleSchema = z.object({
   bundles: z.array(createBundleSchema).min(1).max(10000),
 });
+
+export const bulkAssignBundleSchema = z.object({
+  assignments: z.array(z.object({
+    serial_number: z.string().min(1).max(100),
+    mi_id: z.string().min(1).max(45),
+  })).min(1).max(10000),
+});
