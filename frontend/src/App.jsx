@@ -374,7 +374,8 @@ function AppContent() {
     return <ForcePasswordChange />;
   }
 
-  const canAccessManagement = user.levelUser === 'Office Manager' || user.levelUser === 'admin';
+  const isInspector = user.levelUser === 'Inspector';
+  const canAccessManagement = user.levelUser === 'Office Manager' || user.levelUser === 'admin' || isInspector;
   const canAccessBundles = canAccessManagement || user.levelUser === 'City Manager';
   const canAccessDelivery = user.levelUser?.toLowerCase() === 'field force';
 

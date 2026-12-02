@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { userService, API_BASE } from '../services/api';
 
 function UserList({ onEdit, onRefresh, onCreate }) {
+  const { user: authUser } = useAuth();
+  const readOnly = authUser?.levelUser === 'Inspector';
   const [users, setUsers] = useState([]);
   const [filters, setFilters] = useState({});
   const [activeFilter, setActiveFilter] = useState(null);
@@ -51,10 +54,10 @@ function UserList({ onEdit, onRefresh, onCreate }) {
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Gestión de Usuarios</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredUsers.length} de {users.length} usuario(s)</p>
         </div>
-        <button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
+        {!readOnly && (<button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Crear Usuario
-        </button>
+        </button>)}
       </div>
 
       {users.length === 0 ? (
@@ -115,7 +118,7 @@ function UserList({ onEdit, onRefresh, onCreate }) {
                   )}
                 </th>
               ))}
-              <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>
+              {!readOnly && (<th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>)}
             </tr>
           </thead>
           <tbody>
@@ -161,7 +164,7 @@ function UserList({ onEdit, onRefresh, onCreate }) {
                     )}
                   </td>
                 ))}
-                <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center' }}>
+                {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center' }}>
                   <button
                     onClick={() => onEdit(user)}
                     title="Editar"
@@ -176,7 +179,7 @@ function UserList({ onEdit, onRefresh, onCreate }) {
                       <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>
                     </svg>
                   </button>
-                </td>
+                </td>)}
               </tr>
               );
             })}

@@ -189,6 +189,23 @@ router.post('/logout', asyncHandler(async (req, res) => {
   res.json({ message: 'Sesión cerrada' });
 }));
 
+// Inspector level has read-only access: block all write operations on domain routes
+router.use((req, res, next) => {
+  if (req.user?.levelUser === 'Inspector' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return res.status(403).json({ message: 'El nivel Inspector solo tiene acceso de lectura' });
+  }
+  next();
+});
+
+// Inspector sees everything an Office Manager sees: with writes already blocked above,
+// treat read requests as Office Manager so all role-based visibility/scoping applies.
+router.use((req, res, next) => {
+  if (req.user?.levelUser === 'Inspector') {
+    req.user.levelUser = 'Office Manager';
+  }
+  next();
+});
+
 router.use('/bundle-colors', bundleColorRoutes);
 router.use('/bundle-models', bundleModelRoutes);
 router.use('/projects', projectRoutes);

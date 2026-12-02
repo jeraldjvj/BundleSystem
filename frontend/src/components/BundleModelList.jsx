@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { bundleModelService } from '../services/api';
 
 function BundleModelList({ onEdit, onRefresh, onCreate }) {
+  const { user: authUser } = useAuth();
+  const readOnly = authUser?.levelUser === 'Inspector';
   const [bundleModels, setBundleModels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,10 +57,10 @@ function BundleModelList({ onEdit, onRefresh, onCreate }) {
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Gestión de Modelos de Bandeo</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{bundleModels.length} modelo(s) registrados</p>
         </div>
-        <button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
+        {!readOnly && (<button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Crear Modelo
-        </button>
+        </button>)}
       </div>
 
       {bundleModels.length === 0 ? (
@@ -71,7 +74,7 @@ function BundleModelList({ onEdit, onRefresh, onCreate }) {
               <tr style={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #eee' }}>
                 <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>ID</th>
                 <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Nombre</th>
-                <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>
+                {!readOnly && (<th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>)}
               </tr>
             </thead>
             <tbody>
@@ -81,7 +84,7 @@ function BundleModelList({ onEdit, onRefresh, onCreate }) {
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
                   <td style={{ padding: '0.85rem 1.25rem', color: '#1a2340', fontWeight: 600, fontSize: '0.9rem' }}>{model.bundleModelId}</td>
                   <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{model.bundleName}</td>
-                  <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                  {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => onEdit(model)}
                       title="Editar"
@@ -104,7 +107,7 @@ function BundleModelList({ onEdit, onRefresh, onCreate }) {
                         <line x1="14" y1="11" x2="14" y2="17"></line>
                       </svg>
                     </button>
-                  </td>
+                  </td>)}
                 </tr>
               ))}
             </tbody>

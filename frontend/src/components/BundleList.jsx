@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 function BundleList({ onEdit, onCreate, onImport, onBulkAssign, onAssign, onRefresh, inventory = false }) {
   const { user } = useAuth();
   const canEditBundles = user?.levelUser === 'Office Manager' || user?.levelUser === 'admin';
+  const readOnly = user?.levelUser === 'Inspector';
   const [bundles, setBundles] = useState([]);
   const [filters, setFilters] = useState({});
   const [activeFilter, setActiveFilter] = useState(null);
@@ -205,7 +206,7 @@ function BundleList({ onEdit, onCreate, onImport, onBulkAssign, onAssign, onRefr
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>{inventory ? 'Inventario' : 'Bandeos'}</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredBundles.length} de {bundles.length} bandeo(s)</p>
         </div>
-        {!inventory && (
+        {!inventory && !readOnly && (
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <button onClick={onBulkAssign} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -310,7 +311,7 @@ function BundleList({ onEdit, onCreate, onImport, onBulkAssign, onAssign, onRefr
                     )}
                   </th>
                 ))}
-                {!inventory && <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>}
+                {!inventory && !readOnly && <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -324,7 +325,7 @@ function BundleList({ onEdit, onCreate, onImport, onBulkAssign, onAssign, onRefr
                       {col.render ? col.render(bundle) : col.key === 'createTime' ? (col.value(bundle) || '-') : col.value(bundle)}
                     </td>
                   ))}
-                  {!inventory && <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                  {!inventory && !readOnly && <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => onAssign(bundle)}
                       style={{ ...actionBtn, color: '#17a2b8', borderColor: '#17a2b8' }}

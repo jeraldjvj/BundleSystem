@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { storeService } from '../services/api';
 
 function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
+  const { user: authUser } = useAuth();
+  const readOnly = authUser?.levelUser === 'Inspector';
   const [stores, setStores] = useState([]);
   const [filters, setFilters] = useState({});
   const [activeFilter, setActiveFilter] = useState(null);
@@ -89,24 +92,24 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredStores.length} de {stores.length} tienda(s)</p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button onClick={onBatchImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
+          {!readOnly && (<button onClick={onBatchImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/><path d="M16 21h5v-5"/><path d="M8 21H3v-5"/>
             </svg>
             Reasignar Tienda desde Excel
-          </button>
-          <button onClick={onImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
+          </button>)}
+          {!readOnly && (<button onClick={onImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
             Crear Tienda desde Excel
-          </button>
-          <button onClick={onCreate} style={{ ...headerBtn, background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
+          </button>)}
+          {!readOnly && (<button onClick={onCreate} style={{ ...headerBtn, background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
             Crear Una Tienda
-          </button>
+          </button>)}
         </div>
       </div>
 
@@ -146,7 +149,7 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
                   )}
                 </th>
               ))}
-              <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>
+              {!readOnly && (<th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>)}
             </tr>
           </thead>
           <tbody>
@@ -158,7 +161,7 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.storeName}</td>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.userFullName || store.userEmail || '-'}</td>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.city || '-'}</td>
-                <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                   <button
                     onClick={() => onAssign(store)}
                     title="Asignar Tienda"
@@ -197,7 +200,7 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
                       <line x1="14" y1="11" x2="14" y2="17"></line>
                     </svg>
                   </button>
-                </td>
+                </td>)}
               </tr>
             ))}
               {filteredStores.length === 0 && (

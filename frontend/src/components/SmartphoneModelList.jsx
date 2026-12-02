@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { smartphoneModelService } from '../services/api';
 
 function SmartphoneModelList({ onEdit, onRefresh, onCreate, onImport }) {
+  const { user: authUser } = useAuth();
+  const readOnly = authUser?.levelUser === 'Inspector';
   const [smartphoneModels, setSmartphoneModels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -88,16 +91,16 @@ function SmartphoneModelList({ onEdit, onRefresh, onCreate, onImport }) {
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredModels.length} de {smartphoneModels.length} modelo(s) registrados</p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-        <button onClick={onImport} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}>
+        {!readOnly && (<button onClick={onImport} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
           Importar desde Excel
-        </button>
-        <button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
+        </button>)}
+        {!readOnly && (<button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Crear Modelo
-        </button>
+        </button>)}
         </div>
       </div>
 
@@ -159,7 +162,7 @@ function SmartphoneModelList({ onEdit, onRefresh, onCreate, onImport }) {
                     )}
                   </th>
                 ))}
-                <th style={{ ...thStyle, textAlign: 'center' }}>Acciones</th>
+                {!readOnly && (<th style={{ ...thStyle, textAlign: 'center' }}>Acciones</th>)}
               </tr>
             </thead>
             <tbody>
@@ -181,7 +184,7 @@ function SmartphoneModelList({ onEdit, onRefresh, onCreate, onImport }) {
                   <td style={tdStyle}>{model.ram}</td>
                   <td style={tdStyle}>{model.rom}</td>
                   <td style={tdStyle}>{model.colorEng}</td>
-                  <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                  {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => onEdit(model)}
                       title="Editar"
@@ -204,7 +207,7 @@ function SmartphoneModelList({ onEdit, onRefresh, onCreate, onImport }) {
                         <line x1="14" y1="11" x2="14" y2="17"></line>
                       </svg>
                     </button>
-                  </td>
+                  </td>)}
                 </tr>
               ))}
             </tbody>

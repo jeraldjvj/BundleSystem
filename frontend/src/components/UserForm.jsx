@@ -341,6 +341,7 @@ function UserForm({ user, onSave, onCancel }) {
                 <option value="Field Force">Field Force</option>
                 <option value="City Manager">City Manager</option>
                 <option value="Office Manager">Office Manager</option>
+                <option value="Inspector">Inspector</option>
               </select>
             </div>
           </div>

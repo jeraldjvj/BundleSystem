@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { projectService } from '../services/api';
 
 function ProjectList({ onEdit, onRefresh }) {
+  const { user: authUser } = useAuth();
+  const readOnly = authUser?.levelUser === 'Inspector';
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -64,7 +67,7 @@ function ProjectList({ onEdit, onRefresh }) {
                 <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Límite por Cliente</th>
                 <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Modelos Disponibles</th>
                 <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Estado</th>
-                <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>
+                {!readOnly && (<th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' }}>Acciones</th>)}
               </tr>
             </thead>
             <tbody>
@@ -95,7 +98,7 @@ function ProjectList({ onEdit, onRefresh }) {
                       {project.status === 'active' ? 'Active' : (project.status || '-')}
                     </span>
                   </td>
-                  <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                  {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => onEdit(project)}
                       title="Editar"
@@ -118,7 +121,7 @@ function ProjectList({ onEdit, onRefresh }) {
                         <line x1="14" y1="11" x2="14" y2="17"></line>
                       </svg>
                     </button>
-                  </td>
+                  </td>)}
                 </tr>
               ))}
             </tbody>

@@ -9,7 +9,7 @@ export const createUserSchema = z.object({
   email: z.string().email().max(255),
   password_hash: z.string().min(1).max(255),
   status: z.enum(['active', 'inactive']).default('active'),
-  level_user: z.enum(['Office Manager', 'City Manager', 'Field Force']).default('Field Force'),
+  level_user: z.enum(['Office Manager', 'City Manager', 'Field Force', 'Inspector']).default('Field Force'),
   first_name: z.string().min(1).max(50),
   last_name: z.string().min(1).max(60),
   role_title: z.string().min(1).max(45),
