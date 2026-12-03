@@ -111,7 +111,7 @@ function StoreForm({ store, onSave, onCancel }) {
             value={formData.store_name}
             onChange={handleChange}
             required
-            maxLength={45}
+            maxLength={70}
             style={{ width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
           />
         </div>

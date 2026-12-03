@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS `bundle_system`.`bundle_delivered` (
   `client_picture` VARCHAR(255) NOT NULL,
   `create_time` TIMESTAMP NOT NULL,
   `store_code` VARCHAR(45) NOT NULL,
-  `store_name` VARCHAR(45) NOT NULL,
+  `store_name` VARCHAR(70) NOT NULL,
   PRIMARY KEY (`bundle_delivered_id`, `user_id`, `bundle_id`, `smartphones_id`),
   UNIQUE INDEX `bundle_delivered_id_UNIQUE` (`bundle_delivered_id` ASC) VISIBLE,
   INDEX `fk_project_content_bundle1_idx` (`bundle_id` ASC) VISIBLE,
@@ -205,7 +205,7 @@ DEFAULT CHARACTER SET = utf8mb3;
 CREATE TABLE IF NOT EXISTS `bundle_system`.`stores` (
   `store_code` VARCHAR(45) NOT NULL,
   `user_id` BIGINT NOT NULL,
-  `store_name` VARCHAR(45) NOT NULL,
+  `store_name` VARCHAR(70) NOT NULL,
   `city` VARCHAR(45) NOT NULL,
   PRIMARY KEY (`store_code`, `user_id`),
   UNIQUE INDEX `store_code_UNIQUE` (`store_code` ASC) VISIBLE,

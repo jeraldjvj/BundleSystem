@@ -87,8 +87,8 @@ function StoreImport({ onImportComplete, onCancel }) {
           errors.push(`${label}: el código supera los 45 caracteres`);
           continue;
         }
-        if (store.store_name.length > 45) {
-          errors.push(`${label}: el nombre supera los 45 caracteres (${store.store_name.length})`);
+        if (store.store_name.length > 70) {
+          errors.push(`${label}: el nombre supera los 70 caracteres (${store.store_name.length})`);
           continue;
         }
         if (store.city.length > 45) {
