@@ -91,6 +91,16 @@ function InventoryStatus() {
             border-top: 1px solid #e9ecef;
             border-bottom: 1px solid #e9ecef;
           }
+          .inv-city-card table col:nth-child(1) { width: 15% !important; }
+          .inv-city-card table col:nth-child(2) { width: 35% !important; }
+          .inv-city-card table col:nth-child(3) { width: 18% !important; }
+          .inv-city-card table col:nth-child(4) { width: 18% !important; }
+          .inv-city-card table col:nth-child(5) { width: 14% !important; }
+          .inv-city-card td, .inv-city-card th {
+            padding-left: 0.4rem !important;
+            padding-right: 0.4rem !important;
+            font-size: 0.82rem;
+          }
         }
       `}</style>
       <div className="inv-status-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
