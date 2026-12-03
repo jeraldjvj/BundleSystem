@@ -54,6 +54,10 @@ function ReportsDashboard() {
   const [mapReady, setMapReady] = useState(false);
   const [deliveryFilters, setDeliveryFilters] = useState({});
   const [deliveryActiveFilter, setDeliveryActiveFilter] = useState(null);
+  const [deliveryPage, setDeliveryPage] = useState(1);
+  const deliveryPageSize = 10;
+
+  useEffect(() => { setDeliveryPage(1); }, [deliveryFilters]);
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState('status:active');
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark-mode'));
@@ -341,6 +345,12 @@ function ReportsDashboard() {
       return String(val ?? '').toLowerCase().includes(f);
     })
   );
+
+  const totalDeliveryPages = Math.max(1, Math.ceil(filteredDeliveries.length / deliveryPageSize));
+  const paginatedDeliveries = filteredDeliveries.slice(
+    (deliveryPage - 1) * deliveryPageSize,
+    deliveryPage * deliveryPageSize
+  );
   const kpis = [
     { label: 'Total Bandeos', value: t.bundles, color: '#5470c6' },
     { label: 'Bandeos Disponibles', value: t.bundlesAvailable, color: '#91cc75' },
@@ -516,9 +526,9 @@ function ReportsDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {filteredDeliveries.map((d, i) => (
+                {paginatedDeliveries.map((d, i) => (
                   <tr key={d.bundle_delivered_id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                    <td style={{ padding: '0.5rem', textAlign: 'center', color: '#666' }}>{i + 1}</td>
+                    <td style={{ padding: '0.5rem', textAlign: 'center', color: '#666' }}>{(deliveryPage - 1) * deliveryPageSize + i + 1}</td>
                     <td
                       style={{ padding: '0.5rem', color: '#333', fontWeight: 500, cursor: 'pointer', transition: 'color 0.15s' }}
                       onClick={() => setDetailDelivery(d)}
@@ -559,6 +569,44 @@ function ReportsDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+        {filteredDeliveries.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <button
+              onClick={() => setDeliveryPage(p => Math.max(1, p - 1))}
+              disabled={deliveryPage === 1}
+              style={{
+                padding: '0.45rem 0.8rem', border: '1px solid #ddd', borderRadius: '8px',
+                backgroundColor: deliveryPage === 1 ? '#f5f5f5' : 'white',
+                color: deliveryPage === 1 ? '#aaa' : '#2d3f6e',
+                cursor: deliveryPage === 1 ? 'not-allowed' : 'pointer',
+                display: 'inline-flex', alignItems: 'center', fontWeight: 'bold'
+              }}
+              title="Página anterior"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span style={{ fontSize: '0.85rem', color: '#555' }}>
+              Página <strong>{deliveryPage}</strong> de <strong>{totalDeliveryPages}</strong>
+              <span style={{ color: '#999', marginLeft: '0.5rem' }}>
+                ({(deliveryPage - 1) * deliveryPageSize + 1}-{Math.min(deliveryPage * deliveryPageSize, filteredDeliveries.length)} de {filteredDeliveries.length})
+              </span>
+            </span>
+            <button
+              onClick={() => setDeliveryPage(p => Math.min(totalDeliveryPages, p + 1))}
+              disabled={deliveryPage === totalDeliveryPages}
+              style={{
+                padding: '0.45rem 0.8rem', border: '1px solid #ddd', borderRadius: '8px',
+                backgroundColor: deliveryPage === totalDeliveryPages ? '#f5f5f5' : 'white',
+                color: deliveryPage === totalDeliveryPages ? '#aaa' : '#2d3f6e',
+                cursor: deliveryPage === totalDeliveryPages ? 'not-allowed' : 'pointer',
+                display: 'inline-flex', alignItems: 'center', fontWeight: 'bold'
+              }}
+              title="Página siguiente"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
         )}
       </div>
