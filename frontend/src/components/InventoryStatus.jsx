@@ -1,12 +1,6 @@
 import { useState, useEffect } from 'react';
 import { reportService, API_BASE } from '../services/api';
 
-function firstAndLast(fullName) {
-  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) return parts[0] || '';
-  return `${parts[0]} ${parts[1]}`;
-}
-
 function Avatar({ member }) {
   const photoUrl = member.profilePicture
     ? (member.profilePicture.startsWith('http') ? member.profilePicture : `${API_BASE}/uploads/${member.profilePicture}`)
@@ -33,16 +27,26 @@ function Avatar({ member }) {
   );
 }
 
+const CITY_ORDER = ['Santa Cruz', 'La Paz', 'Cochabamba', 'Chuquisaca', 'Oruro', 'Tarija'];
+
+function citySortKey(city) {
+  const idx = CITY_ORDER.findIndex(c => c.toLowerCase() === String(city).toLowerCase());
+  return idx === -1 ? CITY_ORDER.length : idx;
+}
+
 function InventoryStatus() {
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedCities, setSelectedCities] = useState(null);
+  const [showCityFilter, setShowCityFilter] = useState(false);
 
   useEffect(() => {
     (async () => {
       try {
         const response = await reportService.getInventoryStatus();
-        setCities(response.data);
+        const sorted = [...response.data].sort((a, b) => citySortKey(a.city) - citySortKey(b.city) || a.city.localeCompare(b.city));
+        setCities(sorted);
       } catch (err) {
         setError('Error al cargar el estatus de inventario: ' + err.message);
       } finally {
@@ -50,6 +54,14 @@ function InventoryStatus() {
       }
     })();
   }, []);
+
+  const toggleCity = (city) => {
+    const all = cities.map(c => c.city);
+    const current = selectedCities === null ? all : selectedCities;
+    const next = current.includes(city) ? current.filter(c => c !== city) : [...current, city];
+    setSelectedCities(next.length === all.length ? null : next);
+  };
+  const visibleCities = selectedCities === null ? cities : cities.filter(c => selectedCities.includes(c.city));
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '0.85rem 1.25rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px' }}>{error}</div>;
@@ -59,18 +71,59 @@ function InventoryStatus() {
 
   return (
     <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
-      <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
-        <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Inventario</h2>
-        <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>Bandeos asignados y entregados por usuario, agrupados por ciudad</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Inventario</h2>
+          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>Bandeos asignados y entregados por usuario, agrupados por ciudad</p>
+        </div>
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowCityFilter(v => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1rem', backgroundColor: selectedCities === null ? '#eef2fb' : '#5470c6', color: selectedCities === null ? '#2d3f6e' : 'white', border: '1px solid #c7d3f0', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Ciudades {selectedCities !== null && `(${selectedCities.length})`}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: showCityFilter ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          {showCityFilter && (
+            <div style={{ position: 'absolute', right: 0, top: '110%', zIndex: 30, background: 'white', border: '1px solid #e0e0e0', borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: '0.6rem', minWidth: '200px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.6rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, color: '#1a2340', borderBottom: '1px solid #f0f0f0', marginBottom: '0.25rem' }}>
+                <input
+                  type="checkbox"
+                  checked={selectedCities === null}
+                  onChange={() => setSelectedCities(null)}
+                  style={{ accentColor: '#5470c6' }}
+                />
+                Todas las ciudades
+              </label>
+              {cities.map(c => {
+                const checked = selectedCities === null || selectedCities.includes(c.city);
+                return (
+                  <label key={c.city} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.6rem', cursor: 'pointer', fontSize: '0.875rem', color: '#333', borderRadius: '6px' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fb'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleCity(c.city)}
+                      style={{ accentColor: '#5470c6' }}
+                    />
+                    {c.city}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
-      {cities.length === 0 && (
+      {visibleCities.length === 0 && (
         <div style={{ padding: '2rem', textAlign: 'center', color: '#666', background: 'white', borderRadius: '12px' }}>
           No hay datos de inventario disponibles
         </div>
       )}
 
-      {cities.map(({ city, members }) => {
+      {visibleCities.map(({ city, members }) => {
         const cityTotals = members.reduce((acc, m) => ({
           assigned: acc.assigned + m.assigned,
           delivered: acc.delivered + m.delivered,
@@ -86,7 +139,14 @@ function InventoryStatus() {
               </span>
             </div>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '90px' }} />
+                  <col style={{ width: '40%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col />
+                </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: '#f8f9fb', borderBottom: '2px solid #e9ecef' }}>
                     <th style={thCenter}>Foto</th>
@@ -99,7 +159,7 @@ function InventoryStatus() {
                 <tbody>
                   {members.map(m => {
                     const isManager = m.levelUser === 'City Manager';
-                    const displayName = firstAndLast(`${m.firstName} ${m.lastName}`);
+                    const displayName = `${m.firstName} ${m.lastName}`.trim();
                     return (
                       <tr key={m.userId} style={{ borderBottom: '1px solid #f0f0f0', backgroundColor: isManager ? '#f0f4ff' : 'transparent' }}
                         onMouseEnter={(e) => { if (!isManager) e.currentTarget.style.backgroundColor = '#f8f9fb'; }}
