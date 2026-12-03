@@ -70,7 +70,25 @@ function InventoryStatus() {
   const thCenter = { ...thStyle, textAlign: 'center' };
 
   return (
-    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
+    <div className="inv-status-page" style={{ padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
+      <style>{`
+        @media (max-width: 768px) {
+          .inv-status-page {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            margin-left: -1rem;
+            margin-right: -1rem;
+          }
+          .inv-city-card {
+            border-radius: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            box-shadow: none !important;
+            border-top: 1px solid #e9ecef;
+            border-bottom: 1px solid #e9ecef;
+          }
+        }
+      `}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Inventario</h2>
@@ -131,7 +149,7 @@ function InventoryStatus() {
         }), { assigned: 0, delivered: 0, total: 0 });
 
         return (
-          <div key={city} style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+          <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
               <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>
