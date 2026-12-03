@@ -77,7 +77,11 @@ function InventoryStatus() {
             padding-left: 0 !important;
             padding-right: 0 !important;
             margin-left: -1rem;
-            margin-right: -1rem;
+            width: calc(100% + 2rem) !important;
+          }
+          .inv-status-header {
+            padding-left: 1rem;
+            padding-right: 1rem;
           }
           .inv-city-card {
             border-radius: 0 !important;
@@ -89,7 +93,7 @@ function InventoryStatus() {
           }
         }
       `}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="inv-status-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Inventario</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>Bandeos asignados y entregados por usuario, agrupados por ciudad</p>
