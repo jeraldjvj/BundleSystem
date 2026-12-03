@@ -30,11 +30,11 @@ function StoreImport({ onImportComplete, onCancel }) {
         const jsonData = XLSX.utils.sheet_to_json(firstSheet);
 
         const transformedData = jsonData.map(row => ({
-          store_code: row['Código'] || row['store_code'] || row['Código de Tienda'] || '',
-          store_name: row['Nombre'] || row['store_name'] || row['Nombre de Tienda'] || '',
-          mi_id: row['MI ID'] || row['mi_id'] || row['Usuario ID'] || row['user_id'] || row['ID de Usuario'] || '',
-          city: row['Ciudad'] || row['city'] || ''
-        }));
+          store_code: String(row['Código'] || row['store_code'] || row['Código de Tienda'] || '').trim(),
+          store_name: String(row['Nombre'] || row['store_name'] || row['Nombre de Tienda'] || '').trim(),
+          mi_id: String(row['MI ID'] || row['mi_id'] || row['Usuario ID'] || row['user_id'] || row['ID de Usuario'] || '').trim(),
+          city: String(row['Ciudad'] || row['city'] || '').trim()
+        })).filter(r => r.store_code || r.store_name || r.mi_id || r.city);
 
         setPreviewData(transformedData);
       } catch (err) {
@@ -70,10 +70,35 @@ function StoreImport({ onImportComplete, onCancel }) {
       const errors = [];
 
       for (const store of previewData) {
+        const label = store.store_code || '(sin código)';
+        if (!store.store_code) {
+          errors.push(`${label}: falta el código de tienda`);
+          continue;
+        }
+        if (!store.store_name) {
+          errors.push(`${label}: falta el nombre de tienda`);
+          continue;
+        }
+        if (!store.city) {
+          errors.push(`${label}: falta la ciudad`);
+          continue;
+        }
+        if (store.store_code.length > 45) {
+          errors.push(`${label}: el código supera los 45 caracteres`);
+          continue;
+        }
+        if (store.store_name.length > 45) {
+          errors.push(`${label}: el nombre supera los 45 caracteres (${store.store_name.length})`);
+          continue;
+        }
+        if (store.city.length > 45) {
+          errors.push(`${label}: la ciudad supera los 45 caracteres`);
+          continue;
+        }
         const user = users.find(u => String(u.miId) === String(store.mi_id));
 
         if (!user) {
-          errors.push(`${store.store_code}: MI ID ${store.mi_id} no encontrado`);
+          errors.push(`${label}: MI ID ${store.mi_id} no encontrado`);
           continue;
         }
 
@@ -105,7 +130,7 @@ function StoreImport({ onImportComplete, onCancel }) {
       setSuccess(message);
       setFinished(true);
     } catch (err) {
-      setError('Error al importar tiendas: ' + (err.response?.data?.message || err.message));
+      setError('Error al importar tiendas: ' + (err.response?.data?.error || err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }
