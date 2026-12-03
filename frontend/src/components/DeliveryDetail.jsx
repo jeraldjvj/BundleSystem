@@ -207,7 +207,7 @@ function DeliveryDetail() {
                   <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', color: '#495057', fontWeight: 'bold', fontSize: '0.85rem', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>Foto</th>
                   <th style={{ padding: '0.9rem 1.25rem', textAlign: 'left', color: '#495057', fontWeight: 'bold', fontSize: '0.85rem', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span>Fecha de Entrega</span>
+                      <span>Fecha</span>
                       <button
                         onClick={() => setDeliveryActiveFilter(deliveryActiveFilter === 'fecha' ? null : 'fecha')}
                         style={{ padding: '0.25rem', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: deliveryFilters['fecha'] ? '#5470c6' : '#6c757d' }}
@@ -229,6 +229,7 @@ function DeliveryDetail() {
                       />
                     )}
                   </th>
+                  <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', color: '#495057', fontWeight: 'bold', fontSize: '0.85rem', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>Hora</th>
                   {isOfficeManager && (
                     <th style={{ padding: '0.9rem 1.25rem', textAlign: 'center', color: '#495057', fontWeight: 'bold', fontSize: '0.85rem', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>Acciones</th>
                   )}
@@ -269,6 +270,9 @@ function DeliveryDetail() {
                     <td style={{ padding: '0.5rem', color: '#333' }}>
                       {new Date(d.create_time).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </td>
+                    <td style={{ padding: '0.5rem', color: '#333', textAlign: 'center' }}>
+                      {new Date(d.create_time).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                    </td>
                     {isOfficeManager && (
                       <td style={{ padding: '0.5rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <button
@@ -307,7 +311,7 @@ function DeliveryDetail() {
                 ))}
                 {filteredDeliveries.length === 0 && (
                   <tr>
-                    <td colSpan="10" style={{ padding: '1.5rem', textAlign: 'center', color: '#999', fontSize: '0.9rem' }}>
+                    <td colSpan="11" style={{ padding: '1.5rem', textAlign: 'center', color: '#999', fontSize: '0.9rem' }}>
                       No se encontraron resultados para los filtros aplicados
                     </td>
                   </tr>

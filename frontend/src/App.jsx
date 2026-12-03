@@ -19,6 +19,7 @@ import DistributorForm from './components/DistributorForm';
 import DistributorList from './components/DistributorList';
 import BundleForm from './components/BundleForm';
 import BundleList from './components/BundleList';
+import InventoryStatus from './components/InventoryStatus';
 import BundleImport from './components/BundleImport';
 import BundleBulkAssignImport from './components/BundleBulkAssignImport';
 import BundleAssignForm from './components/BundleAssignForm';
@@ -667,6 +668,15 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'inventoryStatus' && canAccessBundles ? (
+          <InventoryStatus />
+        ) : currentView === 'inventoryStatus' && !canAccessBundles ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página.</p>
           </div>
         ) : null}
 

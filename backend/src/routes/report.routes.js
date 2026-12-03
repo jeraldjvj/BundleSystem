@@ -33,4 +33,72 @@ router.get('/summary', asyncHandler(async (req, res) => {
   res.json(await reportRepository.summary(scope, projectId, projectStatus));
 }));
 
+router.get('/inventory-status', asyncHandler(async (req, res) => {
+  const userId = req.user.userId;
+  const level = String(req.user.levelUser || '').toLowerCase();
+
+  // City Manager / Field Force solo ven su propio equipo; Office Manager/admin ven todo
+  let scopeIds = null;
+  if (level === 'city manager') {
+    const [subs] = await pool.query(
+      `SELECT up.user_id FROM user_profile up
+       WHERE up.head_in_charge = (
+         SELECT CONCAT(up2.first_name, ' ', up2.last_name)
+         FROM user_profile up2 WHERE up2.user_id = ?
+       )`,
+      [userId]
+    );
+    scopeIds = [Number(userId), ...subs.map(r => r.user_id)];
+  } else if (level !== 'office manager' && level !== 'admin') {
+    scopeIds = [Number(userId)];
+  }
+
+  const params = [];
+  let scopeClause = '';
+  if (scopeIds) {
+    scopeClause = ' AND u.user_id IN (?)';
+    params.push(scopeIds);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT u.user_id, u.level_user,
+            up.first_name, up.last_name, up.city, up.profile_picture, up.head_in_charge,
+            (SELECT COUNT(*) FROM bundle b WHERE b.user_id = u.user_id AND b.status = 'available') AS assigned,
+            (SELECT COUNT(*) FROM bundle_delivered bd WHERE bd.user_id = u.user_id) AS delivered
+     FROM user u
+     JOIN user_profile up ON u.user_id = up.user_id
+     WHERE u.level_user IN ('City Manager', 'Field Force') AND u.status = 'active'${scopeClause}
+     ORDER BY up.city, up.first_name, up.last_name`,
+    params
+  );
+
+  // Agrupar por ciudad: primero los City Managers, luego su equipo de Field Force
+  const cities = {};
+  for (const r of rows) {
+    const city = r.city || 'Sin ciudad';
+    if (!cities[city]) cities[city] = [];
+    cities[city].push({
+      userId: r.user_id,
+      levelUser: r.level_user,
+      firstName: r.first_name,
+      lastName: r.last_name,
+      profilePicture: r.profile_picture,
+      headInCharge: r.head_in_charge,
+      assigned: Number(r.assigned),
+      delivered: Number(r.delivered),
+      total: Number(r.assigned) + Number(r.delivered),
+    });
+  }
+
+  const result = Object.entries(cities).map(([city, members]) => {
+    const managers = members.filter(m => m.levelUser === 'City Manager');
+    const fieldForce = members.filter(m => m.levelUser !== 'City Manager');
+    // FF ordenados por encargado para que el equipo de cada manager quede junto
+    fieldForce.sort((a, b) => (a.headInCharge || '').localeCompare(b.headInCharge || '') || a.firstName.localeCompare(b.firstName));
+    return { city, members: [...managers, ...fieldForce] };
+  }).sort((a, b) => a.city.localeCompare(b.city));
+
+  res.json(result);
+}));
+
 export default router;

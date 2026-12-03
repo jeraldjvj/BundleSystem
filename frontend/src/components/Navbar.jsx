@@ -81,6 +81,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
   const menuItems = [
     { view: 'reports', label: 'Reportes', show: true, icon: <svg {...iconProps}><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg> },
     { view: 'deliveryDetail', label: 'Detalle de Entrega', show: canAccessBundles, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
+    { view: 'inventoryStatus', label: 'Estatus de Inventario', show: canAccessBundles, icon: <svg {...iconProps}><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg> },
     { view: 'users', label: 'Usuarios', show: canAccessManagement, icon: <svg {...iconProps}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> },
     { view: 'stores', label: 'Tiendas', show: canAccessManagement, icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/></svg> },
     { view: 'projects', label: 'Proyectos', show: canAccessManagement, icon: <svg {...iconProps}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> },
