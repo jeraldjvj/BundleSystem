@@ -433,8 +433,8 @@ function ReportsDashboard() {
           chartCards.push({ key: 'cityMap', ref: cityMapRef, height: 420 });
         }
         chartCards.push({ key: 'storeBar', ref: storeBarRef, span: 2 });
-        if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef });
-        chartCards.push({ key: 'dayLine', ref: dayLineRef });
+        if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef, span: 2 });
+        chartCards.push({ key: 'dayLine', ref: dayLineRef, span: 2 });
 
         // Las gráficas de la última fila se expanden para llenar los espacios vacíos
         const total = chartCards.length;
