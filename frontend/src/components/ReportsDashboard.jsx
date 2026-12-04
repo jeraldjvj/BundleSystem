@@ -160,7 +160,7 @@ function ReportsDashboard() {
       itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
       label: { show: false },
       emphasis: { label: { show: true, fontWeight: 'bold' } },
-      data: rows.map(r => ({ name: r[nameKey] || 'sin datos', value: r.count }))
+      data: rows.map(r => ({ name: r[nameKey] || 'sin datos', value: r.count, ...(r.color ? { itemStyle: { color: r.color } } : {}) }))
     }]
   });
 
@@ -226,8 +226,16 @@ function ReportsDashboard() {
     }
   }
   const titleCaseCity = (str) => str.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  const CITY_COLORS = {
+    'santa cruz': '#4da87f',
+    'la paz': '#ff7070',
+    'cochabamba': '#7fc3de',
+  };
   const deliveriesByCityPie = Object.entries(cityAgg)
-    .map(([k, count]) => ({ name: titleCaseCity(k), count }))
+    .map(([k, count]) => {
+      const name = titleCaseCity(k);
+      return { name, count, color: CITY_COLORS[name.toLowerCase()] };
+    })
     .sort((a, b) => b.count - a.count);
   const bundlesPieRef = useChart(canSeeProfiles && data && pieOption('Bandeos Entregados por Ciudad', deliveriesByCityPie, ['50%', '55%'], 'name'));
   const storeBarRef = useChart(data && barOption('Entregas por Tienda', data.deliveriesByStore, 'store_name', '#91cc75'));
@@ -308,7 +316,6 @@ function ReportsDashboard() {
     ]
   };
   const cityMapRef = useChart(canSeeProfiles && mapOption, [mapReady]);
-  const profilesBarRef = useChart(canSeeProfiles && data && barOption('Cantidad de Perfiles', data.usersByLevel, 'name', '#3ba272'));
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem' }}>Cargando reporte…</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px' }}>{error}</div>;
@@ -423,10 +430,9 @@ function ReportsDashboard() {
         const chartCards = [];
         if (canSeeProfiles) {
           chartCards.push({ key: 'bundlesPie', ref: bundlesPieRef });
-          chartCards.push({ key: 'profilesBar', ref: profilesBarRef });
           chartCards.push({ key: 'cityMap', ref: cityMapRef, height: 420 });
         }
-        chartCards.push({ key: 'storeBar', ref: storeBarRef });
+        chartCards.push({ key: 'storeBar', ref: storeBarRef, span: 2 });
         if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef });
         chartCards.push({ key: 'dayLine', ref: dayLineRef });
 
@@ -445,7 +451,7 @@ function ReportsDashboard() {
         return (
           <div ref={setGridRef} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '1rem' }}>
             {chartCards.map((card, i) => (
-              <div key={card.key} style={{ ...cardStyle, gridColumn: `span ${spanFor(i)}` }}>
+              <div key={card.key} style={{ ...cardStyle, gridColumn: `span ${Math.min(card.span || spanFor(i), colCount)}` }}>
                 <div ref={card.ref} style={chartBox(card.height)} />
               </div>
             ))}
