@@ -72,12 +72,14 @@ export const reportRepository = {
       ORDER BY count DESC
     `, params);
 
+    // Bolivia es UTC-4 fijo (sin horario de verano): agrupar por fecha local boliviana,
+    // no por fecha UTC — una entrega a las 21:00 del día 5 en Bolivia debe contar para el día 5
     const [deliveriesByDay] = await pool.query(`
-      SELECT DATE(bd.create_time) AS day, COUNT(*) AS count
+      SELECT DATE(CONVERT_TZ(bd.create_time, '+00:00', '-04:00')) AS day, COUNT(*) AS count
       FROM bundle_delivered bd
       ${delivJoin}
       ${deliveryWhere}
-      GROUP BY DATE(bd.create_time)
+      GROUP BY DATE(CONVERT_TZ(bd.create_time, '+00:00', '-04:00'))
       ORDER BY day
     `, params);
 
