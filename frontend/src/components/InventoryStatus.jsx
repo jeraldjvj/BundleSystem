@@ -83,6 +83,11 @@ function InventoryStatus() {
             padding-left: 1rem;
             padding-right: 1rem;
           }
+          .inv-filter-wrap {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+          }
           .inv-city-card {
             border-radius: 0 !important;
             margin-left: 0 !important;
@@ -108,7 +113,7 @@ function InventoryStatus() {
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Inventario</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>Bandeos asignados y entregados por usuario, agrupados por ciudad</p>
         </div>
-        <div style={{ position: 'relative' }}>
+        <div className="inv-filter-wrap" style={{ position: 'relative' }}>
           <button
             onClick={() => setShowCityFilter(v => !v)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1rem', backgroundColor: selectedCities === null ? '#eef2fb' : '#5470c6', color: selectedCities === null ? '#2d3f6e' : 'white', border: '1px solid #c7d3f0', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
