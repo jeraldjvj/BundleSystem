@@ -362,6 +362,7 @@ function ReportsDashboard() {
     { label: 'Total Bandeos', value: t.bundles, color: '#5470c6' },
     { label: 'Bandeos Disponibles', value: t.bundlesAvailable, color: '#91cc75' },
     { label: 'Bandeos Entregados', value: t.deliveries, color: '#ee6666' },
+    { label: '% Cumplimiento', value: `${(t.bundles ? (t.deliveries / t.bundles) * 100 : 0).toFixed(1)}%`, color: '#3ba272' },
     { label: 'Tiendas con Entregas', value: t.storesDelivered, color: '#fac858' },
     { label: 'Usuarios', value: t.users, color: '#73c0de' },
   ].filter(k => {
