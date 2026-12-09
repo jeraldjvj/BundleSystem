@@ -261,6 +261,42 @@ CREATE TABLE IF NOT EXISTS `bundle_system`.`transfer_history` (
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
 
+-- -----------------------------------------------------
+-- Table `bundle_system`.`sales`
+-- -----------------------------------------------------
+
+CREATE TABLE `sales` (
+  `sales_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `store_code` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `imei_1` varchar(45) NOT NULL,
+  `product_id` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '0',
+  `distributor_name` varchar(45) NOT NULL DEFAULT 'No distributor',
+  PRIMARY KEY (`sales_id`),
+  KEY `user_id_idx` (`user_id`),
+  KEY `store_code_idx` (`store_code`),
+  KEY `product_id_idx` (`product_id`),
+  CONSTRAINT `fk_product_id` FOREIGN KEY (`product_id`) REFERENCES `smartphone_model` (`product_id`),
+  CONSTRAINT `fk_store_code` FOREIGN KEY (`store_code`) REFERENCES `stores` (`store_code`),
+  CONSTRAINT `saler_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`stores_by_seller`
+-- -----------------------------------------------------
+
+CREATE TABLE `stores_by_seller` (
+  `stores_by_seller_id` bigint NOT NULL,
+  `store_code` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`stores_by_seller_id`),
+  KEY `user_id_idx` (`user_id`),
+  KEY `store_code_idx` (`store_code`),
+  CONSTRAINT `store_code` FOREIGN KEY (`store_code`) REFERENCES `stores` (`store_code`),
+  CONSTRAINT `user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;

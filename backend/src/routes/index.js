@@ -12,6 +12,7 @@ import storeRoutes from './store.routes.js';
 import userProfileRoutes from './userProfile.routes.js';
 import distributorRoutes from './distributor.routes.js';
 import reportRoutes from './report.routes.js';
+import saleRoutes from './sale.routes.js';
 import { pool } from '../config/database.js';
 import { HttpError } from '../utils/HttpError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -219,5 +220,6 @@ router.use('/stores', storeRoutes);
 router.use('/user-profiles', userProfileRoutes);
 router.use('/distributors', distributorRoutes);
 router.use('/reports', reportRoutes);
+router.use('/sales', saleRoutes);
 
 export default router;

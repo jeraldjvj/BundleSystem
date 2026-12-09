@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { userService, bundleDeliveredService, API_BASE } from '../services/api';
+import { useState, useEffect, useRef } from 'react';
+import { userService, bundleDeliveredService, storeService, API_BASE } from '../services/api';
 import { compressImage } from '../utils/imageCompression';
 
 const inputStyle = {
@@ -41,6 +41,11 @@ function UserForm({ user, onSave, onCancel }) {
   });
 
   const [managers, setManagers] = useState([]);
+  const [stores, setStores] = useState([]);
+  const [assignedStoreCodes, setAssignedStoreCodes] = useState([]);
+  const [storeSearch, setStoreSearch] = useState('');
+  const [showStoreDropdown, setShowStoreDropdown] = useState(false);
+  const storeDropdownRef = useRef(null);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [message, setMessage] = useState('');
@@ -80,6 +85,17 @@ function UserForm({ user, onSave, onCancel }) {
       }
     };
     loadManagers();
+    storeService.getStores()
+      .then(res => setStores(res.data))
+      .catch(err => console.error('Error al cargar tiendas:', err));
+  }, []);
+
+  useEffect(() => {
+    const closeStoreDropdown = (e) => {
+      if (storeDropdownRef.current && !storeDropdownRef.current.contains(e.target)) setShowStoreDropdown(false);
+    };
+    document.addEventListener('mousedown', closeStoreDropdown);
+    return () => document.removeEventListener('mousedown', closeStoreDropdown);
   }, []);
 
   useEffect(() => {
@@ -98,6 +114,7 @@ function UserForm({ user, onSave, onCancel }) {
         head_in_charge: user.headInCharge || '',
         profile_picture: user.profilePicture || '',
       });
+      setAssignedStoreCodes((user.assignedStoreCodes || []).map(String));
       if (user.profilePicture) {
         setPhotoPreview(user.profilePicture.startsWith('http')
           ? user.profilePicture
@@ -110,6 +127,18 @@ function UserForm({ user, onSave, onCancel }) {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
+
+  const toggleAssignedStore = (storeCode) => {
+    const code = String(storeCode);
+    setAssignedStoreCodes(prev => prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]);
+  };
+
+  const storeQuery = storeSearch.trim().toLowerCase();
+  const filteredStores = stores.filter(s =>
+    !storeQuery || (s.storeName || '').toLowerCase().includes(storeQuery) ||
+    String(s.storeCode).toLowerCase().includes(storeQuery) ||
+    (s.city || '').toLowerCase().includes(storeQuery)
+  );
 
   const handlePhotoChange = async (e) => {
     const file = e.target.files?.[0];
@@ -140,6 +169,9 @@ function UserForm({ user, onSave, onCancel }) {
 
     try {
       const dataToSubmit = { ...formData };
+      if (dataToSubmit.level_user === 'Eventual') {
+        dataToSubmit.assigned_store_codes = assignedStoreCodes;
+      }
 
       // En edición, la única forma de poner contraseña es "Restablecer": es temporal
       if (user && dataToSubmit.password_hash) {
@@ -342,8 +374,97 @@ function UserForm({ user, onSave, onCancel }) {
                 <option value="City Manager">City Manager</option>
                 <option value="Office Manager">Office Manager</option>
                 <option value="Inspector">Inspector</option>
+                <option value="Eventual">Eventual</option>
               </select>
             </div>
+            {formData.level_user === 'Eventual' && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>Tiendas Asignadas:</label>
+                <div ref={storeDropdownRef} style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowStoreDropdown(prev => !prev)}
+                    style={{ ...inputStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', textAlign: 'left' }}
+                  >
+                    <span style={{ color: assignedStoreCodes.length ? '#333' : '#777' }}>
+                      {assignedStoreCodes.length ? `${assignedStoreCodes.length} tienda(s) seleccionada(s)` : 'Selecciona las tiendas'}
+                    </span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                  </button>
+                  {showStoreDropdown && (
+                    <div style={{
+                      position: 'absolute', top: 'calc(100% + 0.35rem)', left: 0, right: 0, zIndex: 30,
+                      backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px',
+                      boxShadow: '0 12px 32px rgba(26,35,64,0.16)', overflow: 'hidden'
+                    }}>
+                      <div style={{ padding: '0.6rem', borderBottom: '1px solid #eee' }}>
+                        <input
+                          type="text"
+                          value={storeSearch}
+                          onChange={(e) => setStoreSearch(e.target.value)}
+                          placeholder="Busca por nombre, código o ciudad..."
+                          style={{ ...inputStyle, padding: '0.55rem 0.75rem', fontSize: '0.875rem' }}
+                        />
+                      </div>
+                      <div style={{ maxHeight: '230px', overflowY: 'auto' }}>
+                        {filteredStores.map(s => {
+                          const code = String(s.storeCode);
+                          const selected = assignedStoreCodes.includes(code);
+                          return (
+                            <div
+                              key={code}
+                              onClick={() => toggleAssignedStore(code)}
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: '0.6rem',
+                                padding: '0.55rem 0.9rem', cursor: 'pointer',
+                                borderBottom: '1px solid #eee',
+                                backgroundColor: selected ? '#e3ecfd' : 'transparent'
+                              }}
+                            >
+                              <input type="checkbox" checked={selected} readOnly
+                                style={{ pointerEvents: 'none', accentColor: '#5470c6', width: '16px', height: '16px' }} />
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: '0.875rem', color: '#1a2340', fontWeight: 600 }}>{s.storeName}</div>
+                                <div style={{ fontSize: '0.75rem', color: '#888', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {s.storeCode} · {s.city}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {filteredStores.length === 0 && (
+                          <div style={{ padding: '1rem', textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
+                            {stores.length === 0 ? 'No hay tiendas registradas' : 'No se encontraron tiendas'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {assignedStoreCodes.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.6rem' }}>
+                    {assignedStoreCodes.map(code => {
+                      const store = stores.find(s => String(s.storeCode) === code);
+                      return (
+                        <span key={code} style={{
+                          display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                          padding: '0.3rem 0.6rem', backgroundColor: '#eef2fb', color: '#2d3f6e',
+                          border: '1px solid #c7d3f0', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600
+                        }}>
+                          {store ? store.storeName : code}
+                          <button type="button" onClick={() => toggleAssignedStore(code)} title="Quitar tienda"
+                            style={{ border: 'none', background: 'none', color: '#2d3f6e', cursor: 'pointer', padding: 0, fontSize: '1rem', lineHeight: 1 }}>
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Perfil */}

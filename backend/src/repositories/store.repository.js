@@ -29,6 +29,15 @@ export const storeRepository = {
     return rows.map(toStore);
   },
 
+  // Tiendas asignadas a un usuario Eventual (tabla stores_by_seller)
+  async findBySeller(userId) {
+    const [rows] = await pool.query(
+      `SELECT ${COLUMNS} FROM stores_by_seller sbs JOIN stores s ON s.store_code = sbs.store_code LEFT JOIN user u ON s.user_id = u.user_id LEFT JOIN user_profile up ON u.user_id = up.user_id WHERE sbs.user_id = ? ORDER BY s.store_name`,
+      [userId]
+    );
+    return rows.map(toStore);
+  },
+
   async findById(storeCode) {
     const [rows] = await pool.query(
       `SELECT ${COLUMNS} FROM stores s LEFT JOIN user u ON s.user_id = u.user_id LEFT JOIN user_profile up ON u.user_id = up.user_id WHERE s.store_code = ?`,

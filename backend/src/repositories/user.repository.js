@@ -24,12 +24,42 @@ const toUser = (row) => ({
   profilePicture: row.profile_picture,
 });
 
+const attachAssignedStoreCodes = async (users) => {
+  const eventualIds = users.filter(u => u.levelUser === 'Eventual').map(u => u.userId);
+  const codesByUser = new Map();
+  if (eventualIds.length) {
+    const [rows] = await pool.query(
+      'SELECT user_id, store_code FROM stores_by_seller WHERE user_id IN (?) ORDER BY store_code',
+      [eventualIds]
+    );
+    for (const row of rows) {
+      const key = String(row.user_id);
+      if (!codesByUser.has(key)) codesByUser.set(key, []);
+      codesByUser.get(key).push(row.store_code);
+    }
+  }
+  return users.map(u => ({ ...u, assignedStoreCodes: codesByUser.get(String(u.userId)) || [] }));
+};
+
+const replaceAssignedStores = async (connection, userId, storeCodes = []) => {
+  await connection.query('DELETE FROM stores_by_seller WHERE user_id = ?', [userId]);
+  const codes = [...new Set(storeCodes)];
+  if (!codes.length) return;
+  const [[{ maxId }]] = await connection.query(
+    'SELECT COALESCE(MAX(stores_by_seller_id), 0) AS maxId FROM stores_by_seller FOR UPDATE'
+  );
+  await connection.query(
+    'INSERT INTO stores_by_seller (stores_by_seller_id, store_code, user_id) VALUES ?',
+    [codes.map((code, i) => [Number(maxId) + i + 1, code, userId])]
+  );
+};
+
 export const userRepository = {
   async findAll() {
     const [rows] = await pool.query(
       `SELECT ${COLUMNS} FROM user u LEFT JOIN user_profile up ON u.user_id = up.user_id ORDER BY u.user_id`
     );
-    return rows.map(toUser);
+    return attachAssignedStoreCodes(rows.map(toUser));
   },
 
   async findById(userId) {
@@ -37,7 +67,7 @@ export const userRepository = {
       `SELECT ${COLUMNS} FROM user u LEFT JOIN user_profile up ON u.user_id = up.user_id WHERE u.user_id = ?`,
       [userId]
     );
-    return rows.length ? toUser(rows[0]) : null;
+    return rows.length ? (await attachAssignedStoreCodes([toUser(rows[0])]))[0] : null;
   },
 
   async findByMiId(miId) {
@@ -55,7 +85,7 @@ export const userRepository = {
     return row.c;
   },
 
-  async create({ mi_id, email, password_hash, status = 'active', level_user = 'field force', first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture }) {
+  async create({ mi_id, email, password_hash, status = 'active', level_user = 'field force', first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture, assigned_store_codes }) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -74,6 +104,10 @@ export const userRepository = {
         'INSERT INTO user_profile (user_id, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [userId, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture || null],
       );
+
+      if (level_user === 'Eventual') {
+        await replaceAssignedStores(connection, userId, assigned_store_codes);
+      }
       
       await connection.commit();
       return this.findById(userId);
@@ -136,6 +170,14 @@ export const userRepository = {
           );
         }
       }
+
+      // stores_by_seller solo aplica a usuarios Eventual: al salir de ese nivel se limpian
+      const [[current]] = await connection.query('SELECT level_user FROM user WHERE user_id = ?', [userId]);
+      if (current && current.level_user !== 'Eventual') {
+        await replaceAssignedStores(connection, userId, []);
+      } else if (current && data.assigned_store_codes !== undefined) {
+        await replaceAssignedStores(connection, userId, data.assigned_store_codes);
+      }
       
       await connection.commit();
       return this.findById(userId);
@@ -152,6 +194,7 @@ export const userRepository = {
     try {
       await connection.beginTransaction();
       
+      await connection.query('DELETE FROM stores_by_seller WHERE user_id = ?', [userId]);
       await connection.query('DELETE FROM user_profile WHERE user_id = ?', [userId]);
       const [result] = await connection.query('DELETE FROM user WHERE user_id = ?', [userId]);
       

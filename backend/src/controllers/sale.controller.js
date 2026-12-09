@@ -1,0 +1,55 @@
+import { saleRepository } from '../repositories/sale.repository.js';
+import { HttpError } from '../utils/HttpError.js';
+import { isValidImei } from '../utils/imei.js';
+
+const NO_DISTRIBUTOR = 'No distributor';
+
+// Valida el IMEI (Luhn + tag_model registrado) y resuelve modelo y distribuidor
+const resolveImei = async (imei) => {
+  if (!isValidImei(imei)) {
+    throw new HttpError(400, 'IMEI inválido: verifica que todos los dígitos sean correctos');
+  }
+  const tagModel = imei.slice(0, 8);
+  const tagModels = await saleRepository.findTagModels();
+  if (!tagModels.has(tagModel)) {
+    throw new HttpError(404, 'El IMEI no corresponde a ningún modelo registrado');
+  }
+  // Si el IMEI exacto está en la base de datos se usa su modelo y su distribuidor
+  const device = await saleRepository.findDeviceByImei(imei);
+  const model = device || await saleRepository.findModelByTagModel(tagModel);
+  return {
+    productId: model.productId,
+    modelName: model.modelName,
+    skuName: model.skuName,
+    distributorName: (device?.distributorName || NO_DISTRIBUTOR).slice(0, 45),
+  };
+};
+
+export const saleController = {
+  async checkImei(req, res) {
+    const info = await resolveImei(req.params.imei);
+    if (await saleRepository.existsByImei(req.params.imei)) {
+      throw new HttpError(409, 'Este IMEI ya fue registrado como venta');
+    }
+    res.json(info);
+  },
+
+  async create(req, res) {
+    const { imei_1, store_code } = req.body;
+    if (!(await saleRepository.isStoreAssigned(store_code, req.user.userId))) {
+      throw new HttpError(403, 'La tienda no está asignada a tu usuario');
+    }
+    const info = await resolveImei(imei_1);
+    if (await saleRepository.existsByImei(imei_1)) {
+      throw new HttpError(409, 'Este IMEI ya fue registrado como venta');
+    }
+    const sale = await saleRepository.create({
+      user_id: req.user.userId,
+      store_code,
+      imei_1,
+      product_id: info.productId,
+      distributor_name: info.distributorName,
+    });
+    res.status(201).json({ ...sale, modelName: info.modelName, skuName: info.skuName });
+  },
+};

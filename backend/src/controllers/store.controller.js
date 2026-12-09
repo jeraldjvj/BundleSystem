@@ -7,6 +7,9 @@ export const storeController = {
   },
 
   async getByUserId(req, res) {
+    if (req.user.levelUser === 'Eventual') {
+      return res.json(await storeRepository.findBySeller(req.user.userId));
+    }
     res.json(await storeRepository.findByUserId(req.user.userId));
   },
 

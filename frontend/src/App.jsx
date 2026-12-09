@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { storeService } from './services/api';
 import Login from './components/Login';
 import ForcePasswordChange from './components/ForcePasswordChange';
 import UserForm from './components/UserForm';
@@ -32,8 +33,49 @@ import BundleShareForm from './components/BundleShareForm';
 import ReceiveBundles from './components/ReceiveBundles';
 import ReportsDashboard from './components/ReportsDashboard';
 import DeliveryDetail from './components/DeliveryDetail';
+import SalesUpload from './components/SalesUpload';
 import Navbar from './components/Navbar';
 import './App.css';
+
+// Nivel Eventual: solo tiene acceso a "Subir Ventas" y trabaja sobre una de sus tiendas asignadas
+function EventualApp({ user }) {
+  const storageKey = `selectedStore_${user.userId}`;
+  const [stores, setStores] = useState([]);
+  const [storesLoading, setStoresLoading] = useState(true);
+  const [selectedCode, setSelectedCode] = useState(() => localStorage.getItem(storageKey) || '');
+
+  useEffect(() => {
+    storeService.getStoresByUser()
+      .then(res => setStores(res.data))
+      .catch(() => setStores([]))
+      .finally(() => setStoresLoading(false));
+  }, [user.userId]);
+
+  const selectedStore = stores.find(s => String(s.storeCode) === selectedCode) || stores[0] || null;
+
+  const handleSelectStore = (store) => {
+    setSelectedCode(String(store.storeCode));
+    localStorage.setItem(storageKey, String(store.storeCode));
+  };
+
+  return (
+    <div style={{ margin: 0, padding: 0, width: '100%', minHeight: '100vh', overflowX: 'hidden' }}>
+      <Navbar
+        currentView="salesUpload"
+        onViewChange={() => {}}
+        canAccessReports={false}
+        canAccessReceive={false}
+        canAccessSales
+        stores={stores}
+        selectedStore={selectedStore}
+        onSelectStore={handleSelectStore}
+      />
+      <main style={{ backgroundColor: '#f8f9fa', minHeight: 'calc(100vh)', margin: 0, padding: '4rem 1rem 1rem 1rem', width: '100%', boxSizing: 'border-box' }}>
+        <SalesUpload selectedStore={selectedStore} storesLoading={storesLoading} />
+      </main>
+    </div>
+  );
+}
 
 function AppContent() {
   const { user, logout } = useAuth();
@@ -373,6 +415,10 @@ function AppContent() {
   // Contraseña temporal: debe crear una nueva antes de usar el sistema
   if (user.mustChangePassword) {
     return <ForcePasswordChange />;
+  }
+
+  if (user.levelUser === 'Eventual') {
+    return <EventualApp user={user} />;
   }
 
   const isInspector = user.levelUser === 'Inspector';
