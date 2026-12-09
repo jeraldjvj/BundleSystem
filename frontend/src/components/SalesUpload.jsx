@@ -62,7 +62,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
   const [device, setDevice] = useState(null);
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(null);
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [videoTrack, setVideoTrack] = useState(null);
@@ -169,9 +169,13 @@ function SalesUpload({ selectedStore, storesLoading }) {
     setError('');
     setSaving(true);
     try {
-      await saleService.createSale({ imei_1: imei, store_code: String(selectedStore.storeCode) });
+      const res = await saleService.createSale({ imei_1: imei, store_code: String(selectedStore.storeCode) });
       checkId.current++;
-      setMessage(`Venta registrada: ${device.modelName} (IMEI ${imei}) en ${selectedStore.storeName}`);
+      const repetida = res.data?.status === 'Repetido';
+      setMessage({
+        repetida,
+        text: `Venta registrada: ${device.modelName} (IMEI ${imei}) en ${selectedStore.storeName}${repetida ? ' — Repetida con otro usuario' : ''}`
+      });
       setImei('');
       setDevice(null);
       setImeiMsg(null);
@@ -196,8 +200,12 @@ function SalesUpload({ selectedStore, storesLoading }) {
 
       <div style={{ padding: '2rem' }}>
         {message && (
-          <div style={{ padding: '0.85rem 1rem', marginBottom: '1.25rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '10px', fontSize: '0.875rem' }}>
-            {message}
+          <div style={{
+            padding: '0.85rem 1rem', marginBottom: '1.25rem', borderRadius: '10px', fontSize: '0.875rem',
+            backgroundColor: message.repetida ? '#f8d7da' : '#d4edda',
+            color: message.repetida ? '#721c24' : '#155724'
+          }}>
+            {message.text}
           </div>
         )}
         {error && (
