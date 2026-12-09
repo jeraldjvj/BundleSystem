@@ -139,6 +139,7 @@ export const bundleService = {
 
 export const reportService = {
   getInventoryStatus: () => api.get('/reports/inventory-status'),
+  getEventualStatus: () => api.get('/reports/eventual-status'),
   getSummary: ({ projectId, projectStatus } = {}) => api.get('/reports/summary', {
     params: {
       ...(projectId ? { projectId } : {}),

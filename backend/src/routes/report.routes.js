@@ -101,4 +101,70 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
   res.json(result);
 }));
 
+router.get('/eventual-status', asyncHandler(async (req, res) => {
+  const userId = req.user.userId;
+  const level = String(req.user.levelUser || '').toLowerCase();
+
+  // City Manager solo ve los Eventuales que lo tienen como encargado;
+  // Office Manager/admin ven todo; otros niveles solo lo propio
+  let scopeIds = null;
+  if (level === 'city manager') {
+    const [subs] = await pool.query(
+      `SELECT up.user_id FROM user_profile up
+       WHERE up.head_in_charge = (
+         SELECT CONCAT(up2.first_name, ' ', up2.last_name)
+         FROM user_profile up2 WHERE up2.user_id = ?
+       )`,
+      [userId]
+    );
+    scopeIds = subs.map(r => r.user_id);
+    if (scopeIds.length === 0) scopeIds = [-1];
+  } else if (level !== 'office manager' && level !== 'admin') {
+    scopeIds = [Number(userId)];
+  }
+
+  const params = [];
+  let scopeClause = '';
+  if (scopeIds) {
+    scopeClause = ' AND u.user_id IN (?)';
+    params.push(scopeIds);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT u.user_id, u.level_user,
+            up.first_name, up.last_name, up.city, up.profile_picture, up.head_in_charge,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.status = 'Valido') AS valid,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.status = 'Repetido') AS repeated
+     FROM user u
+     JOIN user_profile up ON u.user_id = up.user_id
+     WHERE u.level_user = 'Eventual' AND u.status = 'active'${scopeClause}
+     ORDER BY up.city, up.first_name, up.last_name`,
+    params
+  );
+
+  // Agrupar por ciudad
+  const cities = {};
+  for (const r of rows) {
+    const city = r.city || 'Sin ciudad';
+    if (!cities[city]) cities[city] = [];
+    cities[city].push({
+      userId: r.user_id,
+      levelUser: r.level_user,
+      firstName: r.first_name,
+      lastName: r.last_name,
+      profilePicture: r.profile_picture,
+      headInCharge: r.head_in_charge,
+      valid: Number(r.valid),
+      repeated: Number(r.repeated),
+      total: Number(r.valid) + Number(r.repeated),
+    });
+  }
+
+  const result = Object.entries(cities)
+    .map(([city, members]) => ({ city, members }))
+    .sort((a, b) => a.city.localeCompare(b.city));
+
+  res.json(result);
+}));
+
 export default router;
