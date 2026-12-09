@@ -110,6 +110,19 @@ export const reportRepository = {
       ORDER BY count DESC
     `, params);
 
+    // Entregas por modelo de smartphone: el mismo modelo con distinta RAM/ROM
+    // se cuenta como líneas independientes
+    const [deliveriesBySmartphoneModel] = await pool.query(`
+      SELECT IFNULL(CONCAT(sm.model_name, ' (', sm.ram, '/', sm.rom, ')'), 'Desconocido') AS name, COUNT(*) AS count
+      FROM bundle_delivered bd
+      ${delivJoin}
+      LEFT JOIN smartphones_database sp ON bd.smartphones_id = sp.smartphones_id
+      LEFT JOIN smartphone_model sm ON sp.smartphone_model_id = sm.smartphone_model_id
+      ${deliveryWhere}
+      GROUP BY sm.model_name, sm.ram, sm.rom
+      ORDER BY count DESC
+    `, params);
+
     const [deliveriesList] = await pool.query(`
       SELECT bd.bundle_delivered_id, bd.user_id, bd.client_full_name, bd.client_ci, bd.client_phone,
         bd.client_picture, bd.create_time, bd.store_code, bd.store_name,
@@ -157,6 +170,7 @@ export const reportRepository = {
       deliveriesByUser,
       deliveriesByDay,
       deliveriesByCity,
+      deliveriesBySmartphoneModel,
       usersByLevel,
       bundlesByProject,
       deliveriesList,

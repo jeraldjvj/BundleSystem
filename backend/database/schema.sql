@@ -272,6 +272,8 @@ CREATE TABLE `sales` (
   `imei_1` varchar(45) NOT NULL,
   `product_id` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL DEFAULT '0',
   `distributor_name` varchar(45) NOT NULL DEFAULT 'No distributor',
+  `status` varchar(45) NOT NULL DEFAULT 'Valido',
+  `creation_time` timestamp NOT NULL,
   PRIMARY KEY (`sales_id`),
   KEY `user_id_idx` (`user_id`),
   KEY `store_code_idx` (`store_code`),

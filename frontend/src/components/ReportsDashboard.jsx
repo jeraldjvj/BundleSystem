@@ -51,7 +51,6 @@ function ReportsDashboard() {
   const [loading, setLoading] = useState(true);
   const [previewImg, setPreviewImg] = useState(null);
   const [detailDelivery, setDetailDelivery] = useState(null);
-  const [mapReady, setMapReady] = useState(false);
   const [deliveryFilters, setDeliveryFilters] = useState({});
   const [deliveryActiveFilter, setDeliveryActiveFilter] = useState(null);
   const [deliveryPage, setDeliveryPage] = useState(1);
@@ -102,17 +101,6 @@ function ReportsDashboard() {
 
   const chartText = isDark ? '#c9d4ea' : '#333';
   const chartLine = isDark ? '#2a3550' : '#e0e0e0';
-
-  // Registra el mapa de Bolivia en ECharts una sola vez
-  useEffect(() => {
-    fetch('/bolivia-departamentos.geojson')
-      .then(r => r.json())
-      .then(geo => {
-        echarts.registerMap('bolivia', geo);
-        setMapReady(true);
-      })
-      .catch(() => setError('No se pudo cargar el mapa de Bolivia'));
-  }, []);
 
   const level = user?.levelUser?.toLowerCase();
   const scopeLabel = level === 'field force'
@@ -246,76 +234,32 @@ function ReportsDashboard() {
   };
   const userBarRef = useChart(canSeeProfiles && data && barOption('Entregas por Usuario', data.deliveriesByUser, 'name', '#73c0de', shortNameFormatter));
   const dayLineRef = useChart(data && lineOption('Entregas por Día', data.deliveriesByDay));
-  // Ciudad del store → departamento de Bolivia + coordenadas para el scatter
-  const DEPT_MAP = {
-    'SANTA CRUZ': { dep: 'Santa Cruz', coord: [-63.18, -17.78] },
-    'LA PAZ': { dep: 'La Paz', coord: [-68.15, -16.50] },
-    'EL ALTO': { dep: 'La Paz', coord: [-68.20, -16.50] },
-    'COCHABAMBA': { dep: 'Cochabamba', coord: [-66.16, -17.38] },
-    'ORURO': { dep: 'Oruro', coord: [-67.15, -17.98] },
-    'POTOSI': { dep: 'Potosí', coord: [-65.75, -19.59] },
-    'TARIJA': { dep: 'Tarija', coord: [-64.73, -21.53] },
-    'CHUQUISACA': { dep: 'Chuquisaca', coord: [-65.26, -19.02] },
-    'SUCRE': { dep: 'Chuquisaca', coord: [-65.26, -19.02] },
-    'BENI': { dep: 'Beni', coord: [-64.90, -14.83] },
-    'TRINIDAD': { dep: 'Beni', coord: [-64.90, -14.83] },
-    'PANDO': { dep: 'Pando', coord: [-68.73, -11.03] },
-    'COBIJA': { dep: 'Pando', coord: [-68.73, -11.03] },
-  };
-
-  const deptAgg = {};
-  const scatterData = [];
-  if (data) {
-    for (const r of data.deliveriesByCity) {
-      const m = DEPT_MAP[String(r.name || '').toUpperCase().trim()];
-      if (!m) continue;
-      deptAgg[m.dep] = (deptAgg[m.dep] || 0) + r.count;
-      const existing = scatterData.find(s => s.name === m.dep);
-      if (existing) existing.value[2] += r.count;
-      else scatterData.push({ name: m.dep, value: [...m.coord, r.count] });
-    }
-  }
-  const ALL_DEPTS = ['Chuquisaca', 'La Paz', 'Cochabamba', 'Oruro', 'Potosí', 'Tarija', 'Santa Cruz', 'Beni', 'Pando'];
-  const deptData = ALL_DEPTS.map(name => ({ name, value: deptAgg[name] || 0 }));
-  const maxDept = Math.max(1, ...deptData.map(d => d.value));
-
-  const mapOption = mapReady && data && {
-    title: { text: 'Entregas por Departamento', left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
-    tooltip: { trigger: 'item', formatter: (p) => `${p.name}: ${p.value ?? 0} entrega(s)` },
-    visualMap: {
-      min: 0,
-      max: maxDept,
-      left: 10,
-      bottom: 10,
-      calculable: true,
-      text: ['Más', 'Menos'],
-      inRange: { color: ['#e8f1fb', '#5470c6'] }
+  // Barras horizontales: modelos de smartphone entregados, separados por RAM/ROM
+  const modelRows = data ? [...data.deliveriesBySmartphoneModel].reverse() : [];
+  const modelBarOption = data && {
+    title: { text: 'Entregas por Modelo de Smartphone', left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: '3%', right: '10%', bottom: '3%', top: 60, containLabel: true },
+    xAxis: {
+      type: 'value', minInterval: 1,
+      axisLabel: { color: chartText },
+      splitLine: { lineStyle: { color: chartLine } }
     },
-    series: [
-      {
-        type: 'map',
-        map: 'bolivia',
-        nameProperty: 'nombre_dep',
-        roam: false,
-        top: 35,
-        label: { show: true, color: chartText, fontSize: 9 },
-        itemStyle: { areaColor: '#f4f4f4', borderColor: '#999' },
-        emphasis: { itemStyle: { areaColor: '#c8d9f0' }, label: { color: isDark ? '#fff' : '#222' } },
-        data: deptData
-      },
-      {
-        type: 'effectScatter',
-        coordinateSystem: 'geo',
-        geoIndex: 0,
-        data: scatterData,
-        symbolSize: (val) => Math.max(8, Math.min(26, val[2] * 8)),
-        rippleEffect: { scale: 2.2 },
-        itemStyle: { color: '#ee6666' },
-        label: { show: true, position: 'right', formatter: '{b}', fontSize: 10, color: chartText }
-      }
-    ]
+    yAxis: {
+      type: 'category',
+      data: modelRows.map(r => r.name || '—'),
+      axisLabel: { fontSize: 11, color: chartText }
+    },
+    series: [{
+      type: 'bar',
+      data: modelRows.map(r => r.count),
+      barMaxWidth: 24,
+      itemStyle: { color: '#5470c6', borderRadius: [0, 4, 4, 0] },
+      label: { show: true, position: 'right', color: chartText }
+    }]
   };
-  const cityMapRef = useChart(canSeeProfiles && mapOption, [mapReady]);
+  const modelBarHeight = Math.max(320, modelRows.length * 38 + 90);
+  const modelBarRef = useChart(canSeeProfiles && modelBarOption);
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem' }}>Cargando reporte…</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px' }}>{error}</div>;
@@ -431,7 +375,7 @@ function ReportsDashboard() {
         const chartCards = [];
         if (canSeeProfiles) {
           chartCards.push({ key: 'bundlesPie', ref: bundlesPieRef });
-          chartCards.push({ key: 'cityMap', ref: cityMapRef, height: 420 });
+          chartCards.push({ key: 'modelBar', ref: modelBarRef, height: modelBarHeight, span: 2 });
         }
         chartCards.push({ key: 'storeBar', ref: storeBarRef, span: 2 });
         if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef, span: 2 });

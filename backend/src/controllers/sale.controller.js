@@ -25,11 +25,19 @@ const resolveImei = async (imei) => {
   };
 };
 
+const formatDate = (date) => {
+  const d = new Date(date);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
 export const saleController = {
   async checkImei(req, res) {
     const info = await resolveImei(req.params.imei);
-    if (await saleRepository.existsByImei(req.params.imei)) {
-      throw new HttpError(409, 'Este IMEI ya fue registrado como venta');
+    const sales = await saleRepository.findSalesByImei(req.params.imei);
+    const own = sales.find(s => Number(s.user_id) === Number(req.user.userId));
+    if (own) {
+      throw new HttpError(409, `Este IMEI ya lo registraste como venta anteriormente el ${formatDate(own.creation_time)}`);
     }
     res.json(info);
   },
@@ -40,15 +48,20 @@ export const saleController = {
       throw new HttpError(403, 'La tienda no está asignada a tu usuario');
     }
     const info = await resolveImei(imei_1);
-    if (await saleRepository.existsByImei(imei_1)) {
-      throw new HttpError(409, 'Este IMEI ya fue registrado como venta');
+    const sales = await saleRepository.findSalesByImei(imei_1);
+    const own = sales.find(s => Number(s.user_id) === Number(req.user.userId));
+    if (own) {
+      throw new HttpError(409, `Este IMEI ya lo registraste como venta anteriormente el ${formatDate(own.creation_time)}`);
     }
+    // Si otro usuario ya registró este IMEI, la venta se guarda como "Repetido"
+    const status = sales.length > 0 ? 'Repetido' : 'Valido';
     const sale = await saleRepository.create({
       user_id: req.user.userId,
       store_code,
       imei_1,
       product_id: info.productId,
       distributor_name: info.distributorName,
+      status,
     });
     res.status(201).json({ ...sale, modelName: info.modelName, skuName: info.skuName });
   },
