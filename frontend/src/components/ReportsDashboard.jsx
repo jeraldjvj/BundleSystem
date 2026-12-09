@@ -372,14 +372,18 @@ function ReportsDashboard() {
 
       {/* Gráficos */}
       {(() => {
+        // Spans dinámicos según las columnas disponibles: "Entregas por Tienda"
+        // ocupa una fila completa; las demás se reparten cada fila sin dejar huecos
+        const halfUp = Math.ceil(colCount / 2);
+        const halfDown = Math.floor(colCount / 2);
         const chartCards = [];
         if (canSeeProfiles) {
           chartCards.push({ key: 'bundlesPie', ref: bundlesPieRef });
-          chartCards.push({ key: 'modelBar', ref: modelBarRef, height: modelBarHeight, span: 2 });
+          chartCards.push({ key: 'modelBar', ref: modelBarRef, height: modelBarHeight, span: Math.max(1, colCount - 1) });
         }
-        chartCards.push({ key: 'storeBar', ref: storeBarRef, span: 2 });
-        if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef, span: 2 });
-        chartCards.push({ key: 'dayLine', ref: dayLineRef, span: 2 });
+        chartCards.push({ key: 'storeBar', ref: storeBarRef, span: colCount });
+        if (canSeeProfiles) chartCards.push({ key: 'userBar', ref: userBarRef, span: halfUp });
+        chartCards.push({ key: 'dayLine', ref: dayLineRef, span: canSeeProfiles ? halfDown : halfUp });
 
         // Las gráficas de la última fila se expanden para llenar los espacios vacíos
         const total = chartCards.length;
