@@ -1,5 +1,30 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import TorchButton from './TorchButton';
 import { saleService } from '../services/api';
+
+const barcodeIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">
+    <line x1="4" y1="5" x2="4" y2="19" strokeWidth="3"/>
+    <line x1="8.5" y1="5" x2="8.5" y2="19" strokeWidth="1.5"/>
+    <line x1="12" y1="5" x2="12" y2="19" strokeWidth="2.5"/>
+    <line x1="16" y1="5" x2="16" y2="19" strokeWidth="1.5"/>
+    <line x1="19.5" y1="5" x2="19.5" y2="19" strokeWidth="3"/>
+  </svg>
+);
+
+const scanButtonStyle = {
+  padding: '0.5rem 0.75rem',
+  backgroundColor: '#343a40',
+  color: 'white',
+  border: 'none',
+  borderRadius: '10px',
+  cursor: 'pointer',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0
+};
 
 const inputStyle = {
   width: '100%',
@@ -39,10 +64,13 @@ function SalesUpload({ selectedStore, storesLoading }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [videoTrack, setVideoTrack] = useState(null);
   const checkId = useRef(0);
+  const scannerRef = useRef(null);
 
-  const handleImeiChange = async (e) => {
-    const value = e.target.value.replace(/\D/g, '').slice(0, 15);
+  const applyImei = async (rawValue) => {
+    const value = rawValue.replace(/\D/g, '').slice(0, 15);
     const id = ++checkId.current;
     setImei(value);
     setDevice(null);
@@ -69,6 +97,70 @@ function SalesUpload({ selectedStore, storesLoading }) {
       if (id === checkId.current) setChecking(false);
     }
   };
+
+  // Escáner de código de barras (CODE_128) por cámara
+  useEffect(() => {
+    if (!scanning) return;
+
+    const scanner = new Html5Qrcode('sales-barcode-scanner', {
+      useBarCodeDetectorIfSupported: true,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ]
+    });
+    scannerRef.current = scanner;
+    let cancelled = false;
+
+    const startPromise = scanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.4) }),
+        aspectRatio: 1.7778,
+        videoConstraints: {
+          facingMode: 'environment',
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      },
+      (decodedText) => {
+        applyImei(decodedText);
+        setScanning(false);
+      },
+      () => {}
+    );
+
+    startPromise.then(() => {
+      // Captura el video track para el botón de flash
+      setTimeout(() => {
+        if (cancelled) return;
+        const video = document.querySelector('#sales-barcode-scanner video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        setVideoTrack(track || null);
+      }, 800);
+    }).catch(() => {});
+
+    startPromise.catch(err => {
+      if (!cancelled) {
+        setError('No se pudo acceder a la cámara: ' + err);
+        setScanning(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      setVideoTrack(null);
+      startPromise
+        .catch(() => {})
+        .then(() => scanner.stop().then(() => scanner.clear()))
+        .catch(() => {});
+    };
+  }, [scanning]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -131,19 +223,30 @@ function SalesUpload({ selectedStore, storesLoading }) {
 
           <div style={{ marginBottom: '1rem' }}>
             <label htmlFor="imei_1" style={labelStyle}>IMEI 1:</label>
-            <input
-              type="text"
-              id="imei_1"
-              inputMode="numeric"
-              autoComplete="off"
-              value={imei}
-              onChange={handleImeiChange}
-              placeholder="15 dígitos"
-              maxLength={15}
-              required
-              disabled={!selectedStore || saving}
-              style={{ ...inputStyle, letterSpacing: '1px', borderColor: imeiMsg ? (imeiMsg.ok ? '#28a745' : '#dc3545') : '#e0e0e0' }}
-            />
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                type="text"
+                id="imei_1"
+                inputMode="numeric"
+                autoComplete="off"
+                value={imei}
+                onChange={(e) => applyImei(e.target.value)}
+                placeholder="15 dígitos"
+                maxLength={15}
+                required
+                disabled={!selectedStore || saving}
+                style={{ ...inputStyle, flex: 1, letterSpacing: '1px', borderColor: imeiMsg ? (imeiMsg.ok ? '#28a745' : '#dc3545') : '#e0e0e0' }}
+              />
+              <button
+                type="button"
+                onClick={() => setScanning(true)}
+                disabled={!selectedStore || saving}
+                style={scanButtonStyle}
+                title="Escanear código de barras"
+              >
+                {barcodeIcon}
+              </button>
+            </div>
             <p style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: checking ? '#666' : imeiMsg ? (imeiMsg.ok ? '#155724' : '#c0392b') : '#999' }}>
               {checking ? 'Verificando IMEI…' : imeiMsg ? imeiMsg.text : `${imei.length}/15 dígitos`}
             </p>
@@ -152,7 +255,6 @@ function SalesUpload({ selectedStore, storesLoading }) {
           {device && (
             <div style={{ marginBottom: '1rem', padding: '0.9rem 1rem', backgroundColor: '#eef2fb', border: '1px solid #c7d3f0', borderRadius: '10px', fontSize: '0.875rem', color: '#1a2340' }}>
               <div><strong>Modelo:</strong> {device.modelName}</div>
-              <div style={{ color: '#555', fontSize: '0.8rem', margin: '0.2rem 0' }}>{device.skuName}</div>
               <div><strong>Distribuidor:</strong> {device.distributorName}</div>
             </div>
           )}
@@ -167,6 +269,40 @@ function SalesUpload({ selectedStore, storesLoading }) {
           </button>
         </form>
       </div>
+
+      {scanning && (
+        <div
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)', zIndex: 2000,
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}
+          onClick={() => setScanning(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ backgroundColor: 'white', borderRadius: '8px', padding: '1.5rem', maxWidth: '420px', width: '90%' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Escanear IMEI</h3>
+              <button
+                type="button"
+                onClick={() => setScanning(false)}
+                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#666' }}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ position: 'relative', width: '100%' }}>
+              <div id="sales-barcode-scanner" style={{ width: '100%', overflow: 'hidden', borderRadius: '10px' }}></div>
+              <TorchButton track={videoTrack} />
+            </div>
+            <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.75rem', textAlign: 'center' }}>
+              Apunta la cámara al código de barras
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
