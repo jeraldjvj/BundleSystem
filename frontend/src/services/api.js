@@ -149,6 +149,7 @@ export const reportService = {
 
 export const saleService = {
   checkImei: (imei) => api.get(`/sales/check-imei/${encodeURIComponent(imei)}`),
+  getMySales: () => api.get('/sales/mine'),
   createSale: (data) => api.post('/sales', data),
 };
 

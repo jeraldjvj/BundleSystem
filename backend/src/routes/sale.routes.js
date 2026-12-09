@@ -7,6 +7,7 @@ import { saleImeiSchema, createSaleSchema } from '../schemas/sale.schema.js';
 
 const router = Router();
 
+router.get('/mine', requireRole('Eventual'), asyncHandler(saleController.listMine));
 router.get('/check-imei/:imei', requireRole('Eventual'), validate(saleImeiSchema, 'params'), asyncHandler(saleController.checkImei));
 router.post('/', requireRole('Eventual'), validate(createSaleSchema), asyncHandler(saleController.create));
 

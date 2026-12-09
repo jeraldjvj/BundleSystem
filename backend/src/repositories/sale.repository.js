@@ -47,6 +47,25 @@ export const saleRepository = {
     return rows;
   },
 
+  // Historial de ventas del usuario. creation_time como texto para mostrar
+  // exactamente lo guardado en la BD, sin conversiones de zona horaria
+  async findByUser(userId) {
+    const [rows] = await pool.query(
+      `SELECT s.sales_id AS salesId, s.imei_1 AS imei1, s.store_code AS storeCode,
+        st.store_name AS storeName, s.product_id AS productId,
+        sm.model_name AS modelName, sm.ram, sm.rom,
+        s.distributor_name AS distributorName, s.status,
+        DATE_FORMAT(s.creation_time, '%Y-%m-%d %H:%i:%s') AS creationTime
+      FROM sales s
+      LEFT JOIN stores st ON s.store_code = st.store_code
+      LEFT JOIN smartphone_model sm ON s.product_id = sm.product_id
+      WHERE s.user_id = ?
+      ORDER BY s.creation_time DESC`,
+      [userId]
+    );
+    return rows;
+  },
+
   async isStoreAssigned(storeCode, userId) {
     const [rows] = await pool.query(
       'SELECT 1 FROM stores_by_seller WHERE store_code = ? AND user_id = ? LIMIT 1',

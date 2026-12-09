@@ -34,6 +34,7 @@ import ReceiveBundles from './components/ReceiveBundles';
 import ReportsDashboard from './components/ReportsDashboard';
 import DeliveryDetail from './components/DeliveryDetail';
 import SalesUpload from './components/SalesUpload';
+import SalesRecords from './components/SalesRecords';
 import Navbar from './components/Navbar';
 import './App.css';
 
@@ -43,6 +44,7 @@ function EventualApp({ user }) {
   const [stores, setStores] = useState([]);
   const [storesLoading, setStoresLoading] = useState(true);
   const [selectedCode, setSelectedCode] = useState(() => localStorage.getItem(storageKey) || '');
+  const [view, setView] = useState('salesUpload');
 
   useEffect(() => {
     storeService.getStoresByUser()
@@ -61,8 +63,8 @@ function EventualApp({ user }) {
   return (
     <div style={{ margin: 0, padding: 0, width: '100%', minHeight: '100vh', overflowX: 'hidden' }}>
       <Navbar
-        currentView="salesUpload"
-        onViewChange={() => {}}
+        currentView={view}
+        onViewChange={setView}
         canAccessReports={false}
         canAccessReceive={false}
         canAccessSales
@@ -71,7 +73,11 @@ function EventualApp({ user }) {
         onSelectStore={handleSelectStore}
       />
       <main style={{ backgroundColor: '#f8f9fa', minHeight: 'calc(100vh)', margin: 0, padding: '4rem 1rem 1rem 1rem', width: '100%', boxSizing: 'border-box' }}>
-        <SalesUpload selectedStore={selectedStore} storesLoading={storesLoading} />
+        {view === 'salesUpload' ? (
+          <SalesUpload selectedStore={selectedStore} storesLoading={storesLoading} />
+        ) : (
+          <SalesRecords />
+        )}
       </main>
     </div>
   );

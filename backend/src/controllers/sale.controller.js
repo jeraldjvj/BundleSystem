@@ -32,6 +32,10 @@ const formatDate = (date) => {
 };
 
 export const saleController = {
+  async listMine(req, res) {
+    res.json(await saleRepository.findByUser(req.user.userId));
+  },
+
   async checkImei(req, res) {
     const info = await resolveImei(req.params.imei);
     const sales = await saleRepository.findSalesByImei(req.params.imei);
