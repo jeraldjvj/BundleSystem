@@ -82,7 +82,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
 
   const menuItems = [
     { view: 'reports', label: 'Reportes', show: canAccessReports, icon: <svg {...iconProps}><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg> },
-    { view: 'saleDetail', label: 'Detalle de Ventas', show: canAccessBundles, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg> },
+    { view: 'saleDetail', label: 'Detalle de Ventas', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg> },
     { view: 'deliveryDetail', label: 'Detalle de Entrega', show: canAccessBundles, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
     { view: 'inventoryStatus', label: 'Estatus de Inventario', show: canAccessBundles, icon: <svg {...iconProps}><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg> },
     { view: 'users', label: 'Usuarios', show: canAccessManagement, icon: <svg {...iconProps}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> },

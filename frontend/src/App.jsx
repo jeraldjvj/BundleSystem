@@ -702,12 +702,12 @@ function AppContent() {
 
         {currentView === 'reports' && <ReportsDashboard />}
 
-        {currentView === 'saleDetail' && canAccessBundles ? (
+        {currentView === 'saleDetail' && user.levelUser === 'Office Manager' ? (
           <SaleDetail />
-        ) : currentView === 'saleDetail' && !canAccessBundles ? (
+        ) : currentView === 'saleDetail' && user.levelUser !== 'Office Manager' ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager o City Manager pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
           </div>
         ) : null}
 
