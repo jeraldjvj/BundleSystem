@@ -150,6 +150,9 @@ export const reportService = {
 export const saleService = {
   checkImei: (imei) => api.get(`/sales/check-imei/${encodeURIComponent(imei)}`),
   getMySales: () => api.get('/sales/mine'),
+  getSales: () => api.get('/sales'),
+  updateSale: (id, data) => api.put(`/sales/${id}`, data),
+  deleteSale: (id) => api.delete(`/sales/${id}`),
   createSale: (data) => api.post('/sales', data),
 };
 

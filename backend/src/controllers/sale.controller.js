@@ -36,6 +36,33 @@ export const saleController = {
     res.json(await saleRepository.findByUser(req.user.userId));
   },
 
+  async listAll(req, res) {
+    res.json(await saleRepository.findAll());
+  },
+
+  async update(req, res) {
+    const sale = await saleRepository.findById(req.params.id);
+    if (!sale) throw new HttpError(404, 'Venta no encontrada');
+    const { imei_1, store_code, status } = req.body;
+    // El IMEI se revalida y se recalculan modelo y distribuidor
+    const info = await resolveImei(imei_1);
+    await saleRepository.update(req.params.id, {
+      imei_1,
+      store_code,
+      product_id: info.productId,
+      distributor_name: info.distributorName,
+      status,
+    });
+    res.json({ message: 'Venta actualizada correctamente' });
+  },
+
+  async remove(req, res) {
+    const sale = await saleRepository.findById(req.params.id);
+    if (!sale) throw new HttpError(404, 'Venta no encontrada');
+    await saleRepository.remove(req.params.id);
+    res.json({ message: 'Venta eliminada correctamente' });
+  },
+
   async checkImei(req, res) {
     const info = await resolveImei(req.params.imei);
     const sales = await saleRepository.findSalesByImei(req.params.imei);

@@ -20,9 +20,18 @@ const selectStyle = {
   cursor: 'pointer'
 };
 
-// creationTime viene como texto 'YYYY-MM-DD HH:mm:ss' directo de la BD
-const datePart = (creationTime) => creationTime.substring(0, 10);
-const timePart = (creationTime) => creationTime.substring(11, 16);
+// creationTime llega como fecha ISO; el navegador la convierte a la hora
+// local de Bolivia, igual que en Detalle de Entrega
+const datePart = (creationTime) => {
+  const d = new Date(creationTime);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const timePart = (creationTime) => {
+  const d = new Date(creationTime);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 
 const formatDateLabel = (isoDate) => {
   const [y, m, d] = isoDate.split('-').map(Number);

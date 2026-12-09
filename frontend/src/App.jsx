@@ -35,6 +35,7 @@ import ReportsDashboard from './components/ReportsDashboard';
 import DeliveryDetail from './components/DeliveryDetail';
 import SalesUpload from './components/SalesUpload';
 import SalesRecords from './components/SalesRecords';
+import SaleDetail from './components/SaleDetail';
 import Navbar from './components/Navbar';
 import './App.css';
 
@@ -700,6 +701,15 @@ function AppContent() {
         ) : null}
 
         {currentView === 'reports' && <ReportsDashboard />}
+
+        {currentView === 'saleDetail' && canAccessBundles ? (
+          <SaleDetail />
+        ) : currentView === 'saleDetail' && !canAccessBundles ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager o City Manager pueden acceder.</p>
+          </div>
+        ) : null}
 
         {currentView === 'deliveryDetail' && canAccessBundles ? (
           <DeliveryDetail />

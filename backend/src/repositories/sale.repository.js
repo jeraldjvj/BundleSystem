@@ -47,15 +47,14 @@ export const saleRepository = {
     return rows;
   },
 
-  // Historial de ventas del usuario. creation_time como texto para mostrar
-  // exactamente lo guardado en la BD, sin conversiones de zona horaria
+  // Historial de ventas del usuario
   async findByUser(userId) {
     const [rows] = await pool.query(
       `SELECT s.sales_id AS salesId, s.imei_1 AS imei1, s.store_code AS storeCode,
         st.store_name AS storeName, s.product_id AS productId,
         sm.model_name AS modelName, sm.ram, sm.rom,
         s.distributor_name AS distributorName, s.status,
-        DATE_FORMAT(s.creation_time, '%Y-%m-%d %H:%i:%s') AS creationTime
+        s.creation_time AS creationTime
       FROM sales s
       LEFT JOIN stores st ON s.store_code = st.store_code
       LEFT JOIN smartphone_model sm ON s.product_id = sm.product_id
@@ -64,6 +63,41 @@ export const saleRepository = {
       [userId]
     );
     return rows;
+  },
+
+  // Detalle de todas las ventas para la página "Detalle de Ventas"
+  async findAll() {
+    const [rows] = await pool.query(
+      `SELECT s.sales_id AS salesId, s.user_id AS userId, s.imei_1 AS imei1,
+        s.store_code AS storeCode, st.store_name AS storeName, st.city,
+        s.product_id AS productId, sm.model_name AS modelName, sm.ram, sm.rom,
+        s.distributor_name AS distributorName, s.status,
+        s.creation_time AS creationTime,
+        CONCAT(up.first_name, ' ', up.last_name) AS registered_by, u.mi_id
+      FROM sales s
+      LEFT JOIN stores st ON s.store_code = st.store_code
+      LEFT JOIN smartphone_model sm ON s.product_id = sm.product_id
+      LEFT JOIN user u ON s.user_id = u.user_id
+      LEFT JOIN user_profile up ON s.user_id = up.user_id
+      ORDER BY s.creation_time DESC`
+    );
+    return rows;
+  },
+
+  async update(salesId, { imei_1, store_code, product_id, distributor_name, status }) {
+    await pool.query(
+      'UPDATE sales SET imei_1 = ?, store_code = ?, product_id = ?, distributor_name = ?, status = ? WHERE sales_id = ?',
+      [imei_1, store_code, product_id, distributor_name, status, salesId]
+    );
+  },
+
+  async remove(salesId) {
+    await pool.query('DELETE FROM sales WHERE sales_id = ?', [salesId]);
+  },
+
+  async findById(salesId) {
+    const [rows] = await pool.query('SELECT * FROM sales WHERE sales_id = ?', [salesId]);
+    return rows[0] || null;
   },
 
   async isStoreAssigned(storeCode, userId) {
@@ -82,8 +116,8 @@ export const saleRepository = {
       const [[{ maxId }]] = await connection.query('SELECT COALESCE(MAX(sales_id), 0) AS maxId FROM sales FOR UPDATE');
       const salesId = Number(maxId) + 1;
       await connection.query(
-        "INSERT INTO sales (sales_id, user_id, store_code, imei_1, product_id, distributor_name, status, creation_time) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())",
-        [salesId, user_id, store_code, imei_1, product_id, distributor_name, status],
+        "INSERT INTO sales (sales_id, user_id, store_code, imei_1, product_id, distributor_name, status, creation_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [salesId, user_id, store_code, imei_1, product_id, distributor_name, status, new Date()],
       );
       await connection.commit();
       return { salesId, userId: user_id, storeCode: store_code, imei1: imei_1, productId: product_id, distributorName: distributor_name, status };
