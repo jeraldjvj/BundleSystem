@@ -133,8 +133,8 @@ router.get('/eventual-status', asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.level_user,
             up.first_name, up.last_name, up.city, up.profile_picture, up.head_in_charge,
-            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.distributor_name <> 'No distributor') AS warranty,
-            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.distributor_name = 'No distributor') AS no_warranty,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND UPPER(TRIM(sa.distributor_name)) IN ('MAURICIO LTDA.', 'WANYU')) AS warranty,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND UPPER(TRIM(sa.distributor_name)) NOT IN ('MAURICIO LTDA.', 'WANYU')) AS no_warranty,
             (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.status = 'Repetido') AS repeated
      FROM user u
      JOIN user_profile up ON u.user_id = up.user_id

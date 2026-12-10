@@ -83,11 +83,17 @@ function EventualStatus() {
     return label.charAt(0).toUpperCase() + label.slice(1);
   };
 
+  // Solo MAURICIO LTDA. y WANYU dan garantía; cualquier otro distribuidor
+  // o las ventas sin distribuidor cuentan como "Sin Garantía"
+  const WARRANTY_DISTRIBUTORS = ['MAURICIO LTDA.', 'WANYU'];
+  const hasWarranty = (distributorName) =>
+    WARRANTY_DISTRIBUTORS.includes(String(distributorName || '').trim().toUpperCase());
+
   // Conteos de un Eventual filtrados por la fecha seleccionada
   const countsFor = (member) => {
     const list = (member.sales || []).filter(sa => !selectedDate || saleDay(sa.creationTime) === selectedDate);
-    const warranty = list.filter(sa => sa.distributorName !== 'No distributor').length;
-    const noWarranty = list.filter(sa => sa.distributorName === 'No distributor').length;
+    const warranty = list.filter(sa => hasWarranty(sa.distributorName)).length;
+    const noWarranty = list.filter(sa => !hasWarranty(sa.distributorName)).length;
     const repeated = list.filter(sa => sa.status === 'Repetido').length;
     return { warranty, noWarranty, repeated, total: list.length };
   };

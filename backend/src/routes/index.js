@@ -145,6 +145,14 @@ router.get('/public/warranty/:imei', lookupLimiter, asyncHandler(async (req, res
     throw new HttpError(404, 'El IMEI no se encuentra registrado');
   }
 
+  // Solo MAURICIO LTDA. y WANYU tienen garantía en Bolivia; el resto de
+  // distribuidores (o los equipos sin distribuidor) responden como si no existieran
+  const WARRANTY_DISTRIBUTORS = ['MAURICIO LTDA.', 'WANYU'];
+  const distributor = String(rows[0].distributor_name || '').trim().toUpperCase();
+  if (!WARRANTY_DISTRIBUTORS.includes(distributor)) {
+    throw new HttpError(404, 'El IMEI no se encuentra registrado');
+  }
+
   res.json({ device: rows[0] });
 }));
 
