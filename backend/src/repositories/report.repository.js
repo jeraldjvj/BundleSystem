@@ -131,7 +131,7 @@ export const reportRepository = {
       SELECT bd.bundle_delivered_id, bd.user_id, bd.client_full_name, bd.client_ci, bd.client_phone,
         bd.client_picture, bd.create_time, bd.store_code, bd.store_name,
         b.serial_number, bm.bundle_name,
-        sp.imei_1, sm.model_name, st.city,
+        sp.imei_1, sm.model_name, sm.ram, sm.rom, st.city,
         u.mi_id,
         CONCAT(up.first_name, ' ', up.last_name) AS delivered_by
       FROM bundle_delivered bd

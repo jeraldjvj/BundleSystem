@@ -5,12 +5,15 @@ import { useAuth } from '../context/AuthContext';
 
 const PALETTE = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272', '#fc8452', '#9a60b4'];
 
-const useChart = (option, deps = []) => {
+const useChart = (option, deps = [], events = null) => {
   const ref = useRef(null);
   useEffect(() => {
     if (!ref.current || !option) return;
     const chart = echarts.init(ref.current);
     chart.setOption(option);
+    if (events) {
+      for (const [name, handler] of Object.entries(events)) chart.on(name, handler);
+    }
     const onResize = () => chart.resize();
     window.addEventListener('resize', onResize);
     const observer = new ResizeObserver(onResize);
@@ -51,6 +54,7 @@ function ReportsDashboard() {
   const [loading, setLoading] = useState(true);
   const [previewImg, setPreviewImg] = useState(null);
   const [detailDelivery, setDetailDelivery] = useState(null);
+  const [cityFilter, setCityFilter] = useState(null);
   const [deliveryFilters, setDeliveryFilters] = useState({});
   const [deliveryActiveFilter, setDeliveryActiveFilter] = useState(null);
   const [deliveryPage, setDeliveryPage] = useState(1);
@@ -225,17 +229,61 @@ function ReportsDashboard() {
       return { name, count, color: CITY_COLORS[name.toLowerCase()] };
     })
     .sort((a, b) => b.count - a.count);
-  const bundlesPieRef = useChart(canSeeProfiles && data && pieOption('Bandeos Entregados por Ciudad', deliveriesByCityPie, ['50%', '55%'], 'name'));
-  const storeBarRef = useChart(data && barOption('Entregas por Tienda', data.deliveriesByStore, 'store_name', '#91cc75'));
+  // Filtro cruzado por ciudad: al hacer click en una porción de la pie, las demás
+  // gráficas se recalculan solo con las entregas de esa ciudad (deliveriesList)
+  const filteredList = data && cityFilter
+    ? data.deliveriesList.filter(d => String(d.city || '').trim() === cityFilter)
+    : null;
+
+  const countBy = (list, keyFn) => {
+    const acc = {};
+    for (const d of list) {
+      const key = keyFn(d) || '—';
+      acc[key] = (acc[key] || 0) + 1;
+    }
+    return Object.entries(acc).map(([name, count]) => ({ name, count }));
+  };
+  const byCountDesc = (a, b) => b.count - a.count;
+  const localDay = (t) => {
+    const d = new Date(t);
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  };
+
+  let storeRows = data?.deliveriesByStore?.map(r => ({ name: r.store_name, count: r.count }));
+  let userRows = data?.deliveriesByUser;
+  let dayRows = data?.deliveriesByDay;
+  let modelChartRows = data?.deliveriesBySmartphoneModel;
+  if (filteredList) {
+    storeRows = countBy(filteredList, d => d.store_name).sort(byCountDesc);
+    userRows = countBy(filteredList, d => d.delivered_by).sort(byCountDesc);
+    modelChartRows = countBy(filteredList, d =>
+      d.model_name ? `${d.model_name} (${d.ram}/${d.rom})` : 'Desconocido'
+    ).sort(byCountDesc);
+    const dayAcc = countBy(filteredList, d => localDay(d.create_time));
+    dayRows = dayAcc
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(r => ({ day: r.name, count: r.count }));
+  }
+
+  const pieEvents = {
+    click: (params) => {
+      const city = String(params.name || '').trim();
+      if (!city || city === 'sin datos') return;
+      setCityFilter(prev => (prev === city ? null : city));
+    }
+  };
+  const bundlesPieRef = useChart(canSeeProfiles && data && pieOption('Bandeos Entregados por Ciudad', deliveriesByCityPie, ['50%', '55%'], 'name'), [], pieEvents);
+  const storeBarRef = useChart(data && barOption('Entregas por Tienda', storeRows, 'name', '#91cc75'));
   // Solo primer nombre + primer apellido en las etiquetas del eje X
   const shortNameFormatter = (value) => {
     const parts = String(value).trim().split(/\s+/);
     return parts.length >= 2 ? `${parts[0]} ${parts[1]}` : value;
   };
-  const userBarRef = useChart(canSeeProfiles && data && barOption('Entregas por Usuario', data.deliveriesByUser, 'name', '#73c0de', shortNameFormatter));
-  const dayLineRef = useChart(data && lineOption('Entregas por Día', data.deliveriesByDay));
+  const userBarRef = useChart(canSeeProfiles && data && barOption('Entregas por Usuario', userRows, 'name', '#73c0de', shortNameFormatter));
+  const dayLineRef = useChart(data && lineOption('Entregas por Día', dayRows));
   // Barras horizontales: modelos de smartphone entregados, separados por RAM/ROM
-  const modelRows = data ? [...data.deliveriesBySmartphoneModel].reverse() : [];
+  const modelRows = data ? [...modelChartRows].reverse() : [];
   const modelBarOption = data && {
     title: { text: 'Entregas por Modelo de Smartphone', left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -369,6 +417,18 @@ function ReportsDashboard() {
         </div>
         )}
       </div>
+
+      {cityFilter && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem', padding: '0.6rem 1rem', backgroundColor: '#eef2fb', border: '1px solid #c7d3f0', borderRadius: '10px', fontSize: '0.875rem', color: '#2d3f6e' }}>
+          <span>Filtrando gráficas por ciudad: <strong>{cityFilter}</strong></span>
+          <button
+            onClick={() => setCityFilter(null)}
+            style={{ marginLeft: 'auto', padding: '0.25rem 0.75rem', border: 'none', borderRadius: '8px', backgroundColor: '#5470c6', color: 'white', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+          >
+            Quitar filtro
+          </button>
+        </div>
+      )}
 
       {/* Gráficos */}
       {(() => {
