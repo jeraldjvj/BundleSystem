@@ -33,9 +33,9 @@ export const reportRepository = {
     ].filter(Boolean);
     const deliveryWhere = delivCond.length ? `WHERE ${delivCond.join(' AND ')}` : '';
     const storeWhere = scope ? 'WHERE user_id IN (?)' : '';
-    // KPI Usuarios: solo Office Manager, City Manager y Field Force (sin Inspector ni Eventual);
+    // KPI Usuarios: Office Manager, City Manager, Field Force e Inspector (sin Eventual);
     // sin scope = todos esos niveles; City Manager = él mismo + su equipo
-    const userLevelCond = "u2.level_user IN ('Office Manager', 'City Manager', 'Field Force')";
+    const userLevelCond = "u2.level_user IN ('Office Manager', 'City Manager', 'Field Force', 'Inspector')";
     const userWhere = scope
       ? `WHERE ${userLevelCond} AND u2.user_id IN (?)`
       : `WHERE ${userLevelCond}`;
