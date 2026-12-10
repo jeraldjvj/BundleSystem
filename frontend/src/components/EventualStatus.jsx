@@ -96,11 +96,12 @@ function EventualStatus() {
             border-top: 1px solid #e9ecef;
             border-bottom: 1px solid #e9ecef;
           }
-          .inv-city-card table col:nth-child(1) { width: 15% !important; }
-          .inv-city-card table col:nth-child(2) { width: 35% !important; }
-          .inv-city-card table col:nth-child(3) { width: 18% !important; }
-          .inv-city-card table col:nth-child(4) { width: 18% !important; }
-          .inv-city-card table col:nth-child(5) { width: 14% !important; }
+          .inv-city-card table col:nth-child(1) { width: 12% !important; }
+          .inv-city-card table col:nth-child(2) { width: 30% !important; }
+          .inv-city-card table col:nth-child(3) { width: 15% !important; }
+          .inv-city-card table col:nth-child(4) { width: 15% !important; }
+          .inv-city-card table col:nth-child(5) { width: 15% !important; }
+          .inv-city-card table col:nth-child(6) { width: 13% !important; }
           .inv-city-card td, .inv-city-card th {
             padding-left: 0.4rem !important;
             padding-right: 0.4rem !important;
@@ -162,33 +163,36 @@ function EventualStatus() {
 
       {visibleCities.map(({ city, members }) => {
         const cityTotals = members.reduce((acc, m) => ({
-          valid: acc.valid + m.valid,
+          warranty: acc.warranty + m.warranty,
+          noWarranty: acc.noWarranty + m.noWarranty,
           repeated: acc.repeated + m.repeated,
           total: acc.total + m.total,
-        }), { valid: 0, repeated: 0, total: 0 });
+        }), { warranty: 0, noWarranty: 0, repeated: 0, total: 0 });
 
         return (
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
               <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>
-                Total ciudad: {cityTotals.valid} validas · {cityTotals.repeated} repetidas · {cityTotals.total} total
+                Total ciudad: {cityTotals.warranty} con garantía · {cityTotals.noWarranty} sin garantía · {cityTotals.repeated} repetidas · {cityTotals.total} total
               </span>
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                 <colgroup>
                   <col style={{ width: '90px' }} />
-                  <col style={{ width: '40%' }} />
-                  <col style={{ width: '18%' }} />
-                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '32%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '16%' }} />
                   <col />
                 </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: '#f8f9fb', borderBottom: '2px solid #e9ecef' }}>
                     <th style={thCenter}>Foto</th>
                     <th style={thStyle}>Nombre</th>
-                    <th style={thCenter}>Ventas Validas</th>
+                    <th style={thCenter}>Ventas con Garantía</th>
+                    <th style={thCenter}>Ventas Sin Garantía</th>
                     <th style={thCenter}>Ventas Repetidas</th>
                     <th style={thCenter}>Total</th>
                   </tr>
@@ -206,7 +210,8 @@ function EventualStatus() {
                         <td style={{ padding: '0.6rem 1.25rem', color: '#333' }}>
                           {displayName}
                         </td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#155724' }}>{m.valid}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#155724' }}>{m.warranty}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#666' }}>{m.noWarranty}</td>
                         <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#721c24' }}>{m.repeated}</td>
                         <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>{m.total}</td>
                       </tr>

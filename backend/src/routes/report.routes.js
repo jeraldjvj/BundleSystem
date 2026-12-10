@@ -133,7 +133,8 @@ router.get('/eventual-status', asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.level_user,
             up.first_name, up.last_name, up.city, up.profile_picture, up.head_in_charge,
-            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.status = 'Valido') AS valid,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.distributor_name <> 'No distributor') AS warranty,
+            (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.distributor_name = 'No distributor') AS no_warranty,
             (SELECT COUNT(*) FROM sales sa WHERE sa.user_id = u.user_id AND sa.status = 'Repetido') AS repeated
      FROM user u
      JOIN user_profile up ON u.user_id = up.user_id
@@ -154,9 +155,10 @@ router.get('/eventual-status', asyncHandler(async (req, res) => {
       lastName: r.last_name,
       profilePicture: r.profile_picture,
       headInCharge: r.head_in_charge,
-      valid: Number(r.valid),
+      warranty: Number(r.warranty),
+      noWarranty: Number(r.no_warranty),
       repeated: Number(r.repeated),
-      total: Number(r.valid) + Number(r.repeated),
+      total: Number(r.warranty) + Number(r.no_warranty),
     });
   }
 
