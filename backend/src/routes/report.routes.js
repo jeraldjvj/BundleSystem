@@ -143,6 +143,19 @@ router.get('/eventual-status', asyncHandler(async (req, res) => {
     params
   );
 
+  const [saleRows] = await pool.query(
+    `SELECT sa.user_id AS userId, sa.distributor_name AS distributorName, sa.status, sa.creation_time AS creationTime
+     FROM sales sa
+     JOIN user u ON sa.user_id = u.user_id
+     WHERE u.level_user = 'Eventual'${scopeClause.replace('u.user_id IN (?)', 'sa.user_id IN (?)')}`,
+    scopeIds ? [scopeIds] : []
+  );
+  const salesByUser = {};
+  for (const sa of saleRows) {
+    if (!salesByUser[sa.userId]) salesByUser[sa.userId] = [];
+    salesByUser[sa.userId].push({ distributorName: sa.distributorName, status: sa.status, creationTime: sa.creationTime });
+  }
+
   // Agrupar por ciudad
   const cities = {};
   for (const r of rows) {
@@ -159,6 +172,7 @@ router.get('/eventual-status', asyncHandler(async (req, res) => {
       noWarranty: Number(r.no_warranty),
       repeated: Number(r.repeated),
       total: Number(r.warranty) + Number(r.no_warranty),
+      sales: salesByUser[r.user_id] || [],
     });
   }
 

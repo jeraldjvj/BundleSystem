@@ -33,8 +33,12 @@ export const reportRepository = {
     ].filter(Boolean);
     const deliveryWhere = delivCond.length ? `WHERE ${delivCond.join(' AND ')}` : '';
     const storeWhere = scope ? 'WHERE user_id IN (?)' : '';
-    // KPI Usuarios: sin scope = todos; City Manager = él mismo + su equipo
-    const userWhere = scope ? 'WHERE user_id IN (?)' : '';
+    // KPI Usuarios: solo Office Manager, City Manager y Field Force (sin Inspector ni Eventual);
+    // sin scope = todos esos niveles; City Manager = él mismo + su equipo
+    const userLevelCond = "u2.level_user IN ('Office Manager', 'City Manager', 'Field Force')";
+    const userWhere = scope
+      ? `WHERE ${userLevelCond} AND u2.user_id IN (?)`
+      : `WHERE ${userLevelCond}`;
 
     const [bundlesByStatus] = await pool.query(
       `SELECT status, COUNT(*) AS count FROM bundle b ${bundleWhere} GROUP BY status`,
@@ -157,7 +161,7 @@ export const reportRepository = {
       (SELECT COUNT(*) FROM bundle_delivered bd ${delivJoin} ${deliveryWhere}) AS deliveries,
       (SELECT COUNT(DISTINCT bd.store_code) FROM bundle_delivered bd ${delivJoin} ${deliveryWhere}) AS storesDelivered,
       (SELECT COUNT(*) FROM stores ${storeWhere}) AS stores,
-      (SELECT COUNT(*) FROM user ${userWhere}) AS users,
+      (SELECT COUNT(*) FROM user u2 ${userWhere}) AS users,
       (SELECT COUNT(*) FROM project) AS projects
     `, totalsParams);
 

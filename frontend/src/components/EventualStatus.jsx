@@ -40,6 +40,7 @@ function EventualStatus() {
   const [error, setError] = useState('');
   const [selectedCities, setSelectedCities] = useState(null);
   const [showCityFilter, setShowCityFilter] = useState(false);
+  const [selectedDate, setSelectedDate] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -62,6 +63,34 @@ function EventualStatus() {
     setSelectedCities(next.length === all.length ? null : next);
   };
   const visibleCities = selectedCities === null ? cities : cities.filter(c => selectedCities.includes(c.city));
+
+  // Fecha local del navegador (Bolivia) para una venta
+  const saleDay = (creationTime) => {
+    const d = new Date(creationTime);
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  };
+
+  // Fechas únicas en las que se subieron ventas, de más reciente a más antigua
+  const saleDates = [...new Set(
+    cities.flatMap(c => c.members).flatMap(m => m.sales || []).map(sa => saleDay(sa.creationTime))
+  )].sort().reverse();
+
+  const formatDateLabel = (isoDate) => {
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const label = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
+
+  // Conteos de un Eventual filtrados por la fecha seleccionada
+  const countsFor = (member) => {
+    const list = (member.sales || []).filter(sa => !selectedDate || saleDay(sa.creationTime) === selectedDate);
+    const warranty = list.filter(sa => sa.distributorName !== 'No distributor').length;
+    const noWarranty = list.filter(sa => sa.distributorName === 'No distributor').length;
+    const repeated = list.filter(sa => sa.status === 'Repetido').length;
+    return { warranty, noWarranty, repeated, total: list.length };
+  };
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '0.85rem 1.25rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px' }}>{error}</div>;
@@ -114,7 +143,8 @@ function EventualStatus() {
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Estatus de Eventual</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>Ventas registradas por usuario Eventual, agrupadas por ciudad</p>
         </div>
-        <div className="inv-filter-wrap" style={{ position: 'relative' }}>
+        <div className="inv-filter-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-end' }}>
+          <div style={{ position: 'relative' }}>
           <button
             onClick={() => setShowCityFilter(v => !v)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1rem', backgroundColor: selectedCities === null ? '#eef2fb' : '#5470c6', color: selectedCities === null ? '#2d3f6e' : 'white', border: '1px solid #c7d3f0', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
@@ -152,6 +182,18 @@ function EventualStatus() {
               })}
             </div>
           )}
+          </div>
+          <select
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            style={{ padding: '0.55rem 1rem', border: '1px solid #c7d3f0', borderRadius: '10px', fontSize: '0.875rem', fontWeight: 600, backgroundColor: selectedDate ? '#5470c6' : '#eef2fb', color: selectedDate ? 'white' : '#2d3f6e', cursor: 'pointer', outline: 'none', maxWidth: '100%' }}
+            title="Filtrar por fecha de venta"
+          >
+            <option value="">Todas las fechas</option>
+            {saleDates.map(day => (
+              <option key={day} value={day}>{formatDateLabel(day)}</option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -162,12 +204,15 @@ function EventualStatus() {
       )}
 
       {visibleCities.map(({ city, members }) => {
-        const cityTotals = members.reduce((acc, m) => ({
-          warranty: acc.warranty + m.warranty,
-          noWarranty: acc.noWarranty + m.noWarranty,
-          repeated: acc.repeated + m.repeated,
-          total: acc.total + m.total,
-        }), { warranty: 0, noWarranty: 0, repeated: 0, total: 0 });
+        const cityTotals = members.reduce((acc, m) => {
+          const c = countsFor(m);
+          return {
+            warranty: acc.warranty + c.warranty,
+            noWarranty: acc.noWarranty + c.noWarranty,
+            repeated: acc.repeated + c.repeated,
+            total: acc.total + c.total,
+          };
+        }, { warranty: 0, noWarranty: 0, repeated: 0, total: 0 });
 
         return (
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
@@ -200,6 +245,7 @@ function EventualStatus() {
                 <tbody>
                   {members.map(m => {
                     const displayName = `${m.firstName} ${m.lastName}`.trim();
+                    const counts = countsFor(m);
                     return (
                       <tr key={m.userId} style={{ borderBottom: '1px solid #f0f0f0' }}
                         onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f8f9fb'; }}
@@ -210,10 +256,10 @@ function EventualStatus() {
                         <td style={{ padding: '0.6rem 1.25rem', color: '#333' }}>
                           {displayName}
                         </td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#155724' }}>{m.warranty}</td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#666' }}>{m.noWarranty}</td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#721c24' }}>{m.repeated}</td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>{m.total}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#155724' }}>{counts.warranty}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#666' }}>{counts.noWarranty}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#721c24' }}>{counts.repeated}</td>
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>{counts.total}</td>
                       </tr>
                     );
                   })}
