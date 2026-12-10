@@ -24,6 +24,10 @@ function SaleDetail() {
   const [deletingSale, setDeletingSale] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
+
+  useEffect(() => { setPage(1); }, [filters]);
 
   const level = user?.levelUser?.toLowerCase();
   const canSeeProfiles = level !== 'field force';
@@ -74,6 +78,9 @@ function SaleDetail() {
       return String(val ?? '').toLowerCase().includes(f);
     })
   );
+
+  const totalPages = Math.max(1, Math.ceil(filteredSales.length / pageSize));
+  const pageSales = filteredSales.slice((page - 1) * pageSize, page * pageSize);
 
   const exportToExcel = () => {
     const exportCols = [
@@ -239,11 +246,11 @@ function SaleDetail() {
                 </tr>
               </thead>
               <tbody>
-                {filteredSales.map((s, i) => (
+                {pageSales.map((s, i) => (
                   <tr key={s.salesId} style={{ borderBottom: '1px solid #f0f0f0' }}
                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fb'}
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                    <td style={{ padding: '0.5rem', textAlign: 'center', color: '#666' }}>{i + 1}</td>
+                    <td style={{ padding: '0.5rem', textAlign: 'center', color: '#666' }}>{(page - 1) * pageSize + i + 1}</td>
                     {canSeeProfiles && <td style={{ padding: '0.5rem', color: '#333', fontWeight: 500 }}>{s.registered_by || '-'}</td>}
                     <td style={{ padding: '0.5rem', color: '#666', fontFamily: 'monospace' }}>{s.imei1}</td>
                     <td style={{ padding: '0.5rem', color: '#666' }}>{modelLabel(s)}</td>
@@ -306,6 +313,44 @@ function SaleDetail() {
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+        {filteredSales.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              style={{
+                padding: '0.45rem 0.8rem', border: '1px solid #ddd', borderRadius: '8px',
+                backgroundColor: page === 1 ? '#f5f5f5' : 'white',
+                color: page === 1 ? '#aaa' : '#2d3f6e',
+                cursor: page === 1 ? 'not-allowed' : 'pointer',
+                display: 'inline-flex', alignItems: 'center', fontWeight: 'bold'
+              }}
+              title="Página anterior"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span style={{ fontSize: '0.85rem', color: '#555' }}>
+              Página <strong>{page}</strong> de <strong>{totalPages}</strong>
+              <span style={{ color: '#999', marginLeft: '0.5rem' }}>
+                ({(page - 1) * pageSize + 1}-{Math.min(page * pageSize, filteredSales.length)} de {filteredSales.length})
+              </span>
+            </span>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              style={{
+                padding: '0.45rem 0.8rem', border: '1px solid #ddd', borderRadius: '8px',
+                backgroundColor: page === totalPages ? '#f5f5f5' : 'white',
+                color: page === totalPages ? '#aaa' : '#2d3f6e',
+                cursor: page === totalPages ? 'not-allowed' : 'pointer',
+                display: 'inline-flex', alignItems: 'center', fontWeight: 'bold'
+              }}
+              title="Página siguiente"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
         )}
       </div>

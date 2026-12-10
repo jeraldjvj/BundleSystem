@@ -1,4 +1,5 @@
 import { pool } from '../config/database.js';
+import { HttpError } from '../utils/HttpError.js';
 
 const COLUMNS = 'smartphones_id, smartphone_model_id, tag_model, imei_1, distributor_id, status';
 const UPDATABLE_FIELDS = ['smartphone_model_id', 'tag_model', 'imei_1', 'distributor_id', 'status'];
@@ -98,6 +99,14 @@ export const smartphoneRepository = {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
+
+      // Rechazar el archivo si el mismo IMEI viene repetido dentro del archivo:
+      // imei_1 es UNIQUE y el lote completo fallaría con un error genérico
+      const allImeis = smartphones.map(s => s.imei_1);
+      if (new Set(allImeis).size !== allImeis.length) {
+        await connection.rollback();
+        throw new HttpError(409, 'Tu archivo tiene algunos IMEI duplicados en el mismo archivo, verifica que sean valores unicos entre si');
+      }
 
       // Verificar IMEIs duplicados existentes
       const imeis = smartphones.map(s => s.imei_1);
