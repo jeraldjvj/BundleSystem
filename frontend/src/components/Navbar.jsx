@@ -105,6 +105,24 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
 
   return (
     <>
+      {/* En celular el botón de tienda se hace más compacto */}
+      <style>{`
+        @media (max-width: 640px) {
+          .store-switcher-btn {
+            height: 38px !important;
+            padding: 0.25rem 0.55rem !important;
+            gap: 0.3rem !important;
+            max-width: 34vw !important;
+          }
+          .store-switcher-btn svg {
+            width: 13px !important;
+            height: 13px !important;
+          }
+          .store-switcher-label {
+            font-size: 0.7rem !important;
+          }
+        }
+      `}</style>
       {/* Hamburger button */}
       <button
         id="hamburger-btn"
@@ -159,6 +177,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
         {onSelectStore && (
           <div style={{ position: 'relative' }}>
             <button
+              className="store-switcher-btn"
               onClick={() => { setStoreOpen(!storeOpen); setProfileOpen(false); }}
               title="Cambiar de tienda"
               style={{
@@ -171,7 +190,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5470c6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                 <path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/>
               </svg>
-              <span style={{ fontSize: '0.875rem', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span className="store-switcher-label" style={{ fontSize: '0.875rem', fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {selectedStore ? selectedStore.storeName : 'Sin tienda'}
               </span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
