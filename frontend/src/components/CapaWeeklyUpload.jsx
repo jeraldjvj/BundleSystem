@@ -65,6 +65,7 @@ function CapaWeeklyUpload() {
   const [collapsedBrands, setCollapsedBrands] = useState(new Set());
   const [showStoreBadge, setShowStoreBadge] = useState(false);
   const [badgeRight, setBadgeRight] = useState(150);
+  const [badgeTop, setBadgeTop] = useState(30);
   const brandsStartRef = useRef(null);
 
   useEffect(() => {
@@ -96,6 +97,7 @@ function CapaWeeklyUpload() {
       if (el) {
         const rect = el.getBoundingClientRect();
         setBadgeRight(Math.max(90, window.innerWidth - rect.left + 8));
+        setBadgeTop(rect.top + rect.height / 2);
       }
     };
     const onScroll = () => {
@@ -208,7 +210,7 @@ function CapaWeeklyUpload() {
         z-index: 150;
         margin-left: -0.5rem;
         margin-right: -0.5rem;
-        border-radius: 0 0 16px 16px !important;
+
       }
       .capa-save-bar {
         position: fixed !important;
@@ -239,7 +241,7 @@ function CapaWeeklyUpload() {
       <style>{stickyStyles}</style>
       {showStoreBadge && selectedStoreObj && (
         <div style={{
-          position: 'fixed', top: '12px', right: `${badgeRight}px`,
+          position: 'fixed', top: `${badgeTop}px`, right: `${badgeRight}px`, transform: 'translateY(-50%)',
           zIndex: 900, display: 'flex', alignItems: 'center', gap: '0.4rem',
           maxWidth: '46vw', padding: '0.4rem 0.85rem', borderRadius: '999px',
           backgroundColor: 'white', boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
