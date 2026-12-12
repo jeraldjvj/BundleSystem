@@ -167,9 +167,9 @@ function StoreDetailModal({ store, week, onClose }) {
         </div>
 
         {/* Cuerpo: detalle + share */}
-        <div style={{ display: 'flex', gap: '0', overflow: 'hidden', flex: 1, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', overflow: 'hidden', flex: 1, minHeight: 0 }}>
           {/* Detalle como lo subió el promotor */}
-          <div style={{ flex: '1 1 420px', overflowY: 'auto', padding: '1rem', minWidth: 0 }}>
+          <div style={{ flex: '1 1 420px', overflowY: 'auto', padding: '1rem', minWidth: 0, minHeight: 0 }}>
             {error && <div style={{ padding: '0.75rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.85rem' }}>{error}</div>}
             {!entries && !error && <div style={{ textAlign: 'center', padding: '2rem', color: '#888' }}>Cargando...</div>}
             {entries && grouped.map(({ brandName, levels, brandTotal }) => {
@@ -238,7 +238,7 @@ function StoreDetailModal({ store, week, onClose }) {
           {/* Tabla de Share a la derecha */}
           <div style={{
             flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
-            overflowY: 'auto', padding: '1rem'
+            overflowY: 'auto', padding: '1rem', minHeight: 0
           }}>
             <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: '#1a2340', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Share por marca
@@ -472,7 +472,7 @@ function CapaReport() {
                             title="Ver detalle"
                             style={{ cursor: 'pointer' }}
                           >
-                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#007bff', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>
                               {st.storeName || st.storeCode}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: '#888' }}>{st.userName || '—'}</div>
@@ -496,6 +496,60 @@ function CapaReport() {
                         }}>
                           {st.total}
                         </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Tabla de Share por marca */}
+            <div style={{ padding: '0.5rem 1rem 0', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.05em', color: '#8a93ad', textTransform: 'uppercase' }}>
+              Share por marca (%)
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: `${280 + columns.length * 60}px` }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#f4f6fb' }}>
+                    <th style={{ padding: '0.45rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
+                      Tienda
+                    </th>
+                    {columns.map(key => {
+                      const meta = brandMeta[key];
+                      const logo = meta && logoUrl(meta.logo);
+                      return (
+                        <th key={key} style={{ padding: '0.4rem 0.4rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', minWidth: '52px' }}>
+                          {logo ? (
+                            <img src={logo} alt={displayName(key)} title={displayName(key)}
+                              style={{ height: '22px', maxWidth: '56px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#444' }}>{displayName(key)}</span>
+                          )}
+                        </th>
+                      );
+                    })}
+                    <th style={{ padding: '0.4rem 0.6rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', fontSize: '0.72rem', fontWeight: 700, color: '#2d3f6e', minWidth: '56px' }}>
+                      TOTAL
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stores.map((st) => (
+                    <tr key={`share-${st.capaStoresId}`} style={{ backgroundColor: st.hasData ? '#f6fffa' : 'transparent' }}>
+                      <td style={{ padding: '0.45rem 1rem', borderTop: '1px solid #f0f0f0' }}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1a2340' }}>{st.storeName || st.storeCode}</div>
+                      </td>
+                      {columns.map(key => {
+                        const qty = brandQty(st, key);
+                        const pctShare = st.total > 0 ? (qty / st.total) * 100 : 0;
+                        return (
+                          <td key={key} style={{ padding: '0.45rem 0.5rem', textAlign: 'center', fontSize: '0.8rem', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0', color: pctShare > 0 ? '#2d3f6e' : '#ccc', fontWeight: pctShare > 0 ? 600 : 400, minWidth: '52px' }}>
+                            {pctShare > 0 ? `${pctShare.toFixed(1)}%` : '—'}
+                          </td>
+                        );
+                      })}
+                      <td style={{ padding: '0.45rem 0.5rem', textAlign: 'center', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0', fontSize: '0.8rem', fontWeight: 700, color: st.total > 0 ? '#1a2340' : '#bbb' }}>
+                        {st.total > 0 ? '100%' : '—'}
                       </td>
                     </tr>
                   ))}
