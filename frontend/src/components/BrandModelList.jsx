@@ -172,6 +172,7 @@ function BrandModelList() {
                   style={{ ...inputStyle, cursor: 'pointer' }}
                 >
                   <option value="">Selecciona un level</option>
+                  <option value="General">General</option>
                   <option value="Entry-level">Entry-level</option>
                   <option value="Mid-range">Mid-range</option>
                   <option value="Upper mid-range">Upper mid-range</option>
