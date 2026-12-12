@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
-import { capaDatabaseService } from '../services/api';
+import { capaDatabaseService, brandService, API_BASE } from '../services/api';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno'];
+const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
 
 function getPreviousWeekInfo() {
   const now = new Date();
@@ -22,9 +22,9 @@ function getPreviousWeekInfo() {
 
 const fmtDay = (d) => `${d.getDate()} ${MESES[d.getMonth()]}`;
 
-const brandIndex = (name) => {
-  const i = BRAND_ORDER.findIndex(bn => bn.toLowerCase() === (name || '').toLowerCase());
-  return i === -1 ? BRAND_ORDER.length : i;
+const logoUrl = (logo) => {
+  if (!logo) return null;
+  return logo.startsWith('http') ? logo : `${API_BASE}/${logo}`;
 };
 
 const CheckCircle = () => (
@@ -41,6 +41,7 @@ const CheckCircle = () => (
 function CapaReport() {
   const weekInfo = useMemo(getPreviousWeekInfo, []);
   const [rows, setRows] = useState([]);
+  const [brandsData, setBrandsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -48,8 +49,12 @@ function CapaReport() {
     const load = async () => {
       try {
         setLoading(true);
-        const res = await capaDatabaseService.getCapaReport(weekInfo.week);
+        const [res, brandsRes] = await Promise.all([
+          capaDatabaseService.getCapaReport(weekInfo.week),
+          brandService.getBrands(),
+        ]);
         setRows(res.data);
+        setBrandsData(brandsRes.data);
       } catch (err) {
         setError('Error al cargar el reporte: ' + (err.response?.data?.error || err.message));
       } finally {
@@ -58,6 +63,35 @@ function CapaReport() {
     };
     load();
   }, [weekInfo.week]);
+
+  // Columnas de marcas: orden fijo + cualquier otra marca con datos al final
+  const columns = useMemo(() => {
+    const inData = new Set();
+    rows.forEach(r => Object.keys(r.brands || {}).forEach(b => inData.add(b.toLowerCase())));
+    const fixed = [...BRAND_ORDER];
+    const extras = [...inData]
+      .filter(b => !BRAND_ORDER.some(bn => bn.toLowerCase() === b))
+      .sort();
+    return [...fixed.map(b => b.toLowerCase()), ...extras];
+  }, [rows]);
+
+  const brandMeta = useMemo(() => {
+    const map = {};
+    brandsData.forEach(b => { map[(b.name || '').toLowerCase()] = b; });
+    return map;
+  }, [brandsData]);
+
+  const displayName = (key) => {
+    const meta = brandMeta[key];
+    if (meta) return meta.name;
+    const fixed = BRAND_ORDER.find(bn => bn.toLowerCase() === key);
+    return fixed || key;
+  };
+
+  const brandQty = (st, key) => {
+    const entry = Object.entries(st.brands || {}).find(([b]) => b.toLowerCase() === key);
+    return entry ? entry[1] : 0;
+  };
 
   const cities = useMemo(() => {
     const byCity = new Map();
@@ -91,8 +125,13 @@ function CapaReport() {
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px' }}>{error}</div>;
 
+  const cellStyle = {
+    padding: '0.6rem 0.5rem', textAlign: 'center', fontSize: '0.85rem', color: '#1a2340',
+    borderLeft: '1px solid #f0f0f0', minWidth: '52px'
+  };
+
   return (
-    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '1000px' }}>
+    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '1100px' }}>
       <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
         <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Reporte de CAPA</h2>
         <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
@@ -125,45 +164,69 @@ function CapaReport() {
               </div>
             </div>
 
-            {/* Tiendas de la ciudad */}
-            <div>
-              {stores.map((st, idx) => {
-                const brandEntries = Object.entries(st.brands)
-                  .sort((a, b) => brandIndex(a[0]) - brandIndex(b[0]) || a[0].localeCompare(b[0]));
-                return (
-                  <div key={st.capaStoresId} style={{
-                    display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap',
-                    padding: '0.85rem 1.25rem',
-                    borderBottom: idx < stores.length - 1 ? '1px solid #f0f0f0' : 'none',
-                    backgroundColor: st.hasData ? '#f6fffa' : 'transparent'
-                  }}>
-                    {st.hasData && <CheckCircle />}
-                    <div style={{ minWidth: '180px', flex: '1 1 180px' }}>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>{st.storeName || st.storeCode}</div>
-                      <div style={{ fontSize: '0.78rem', color: '#888' }}>{st.userName || '—'}</div>
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', flex: '2 1 260px' }}>
-                      {brandEntries.length === 0 ? (
-                        <span style={{ fontSize: '0.8rem', color: '#bbb' }}>Sin datos</span>
-                      ) : brandEntries.map(([brand, qty]) => (
-                        <span key={brand} style={{
-                          padding: '0.2rem 0.6rem', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 600,
-                          backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #dbe4f5'
-                        }}>
-                          {brand}: <strong>{qty}</strong>
-                        </span>
-                      ))}
-                    </div>
-                    <span style={{
-                      minWidth: '2.4rem', textAlign: 'center', padding: '0.3rem 0.7rem', borderRadius: '999px',
-                      backgroundColor: st.total > 0 ? '#2d3f6e' : '#e0e0e0', color: st.total > 0 ? 'white' : '#888',
-                      fontSize: '0.9rem', fontWeight: 700, marginLeft: 'auto'
+            {/* Tabla de tiendas */}
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: `${280 + columns.length * 60}px` }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#f4f6fb' }}>
+                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
+                      Tienda
+                    </th>
+                    {columns.map(key => {
+                      const meta = brandMeta[key];
+                      const logo = meta && logoUrl(meta.logo);
+                      return (
+                        <th key={key} style={{ padding: '0.5rem 0.4rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', minWidth: '52px' }}>
+                          {logo ? (
+                            <img src={logo} alt={displayName(key)} title={displayName(key)}
+                              style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#444' }}>{displayName(key)}</span>
+                          )}
+                        </th>
+                      );
+                    })}
+                    <th style={{ padding: '0.5rem 0.6rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', fontSize: '0.72rem', fontWeight: 700, color: '#2d3f6e', minWidth: '56px' }}>
+                      TOTAL
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stores.map((st, idx) => (
+                    <tr key={st.capaStoresId} style={{
+                      backgroundColor: st.hasData ? '#f6fffa' : 'transparent',
+                      borderTop: idx === 0 ? '1px solid #e8ecf5' : 'none'
                     }}>
-                      {st.total}
-                    </span>
-                  </div>
-                );
-              })}
+                      <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          {st.hasData && <CheckCircle />}
+                          <div>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>{st.storeName || st.storeCode}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#888' }}>{st.userName || '—'}</div>
+                          </div>
+                        </div>
+                      </td>
+                      {columns.map(key => {
+                        const qty = brandQty(st, key);
+                        return (
+                          <td key={key} style={{ ...cellStyle, borderTop: '1px solid #f0f0f0', color: qty > 0 ? '#1a2340' : '#ccc', fontWeight: qty > 0 ? 600 : 400 }}>
+                            {qty > 0 ? qty : '—'}
+                          </td>
+                        );
+                      })}
+                      <td style={{ ...cellStyle, borderTop: '1px solid #f0f0f0' }}>
+                        <span style={{
+                          display: 'inline-block', minWidth: '2.2rem', padding: '0.25rem 0.55rem', borderRadius: '999px',
+                          backgroundColor: st.total > 0 ? '#2d3f6e' : '#e9e9e9', color: st.total > 0 ? 'white' : '#999',
+                          fontSize: '0.85rem', fontWeight: 700
+                        }}>
+                          {st.total}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         ))

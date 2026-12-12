@@ -27,7 +27,7 @@ const fmtDateISO = (d) => {
 };
 
 const LEVEL_ORDER = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
-const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno'];
+const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
 
 // Lleva cualquier variante de escritura del level a su forma canonica
 const canonLevel = (lv) => {
