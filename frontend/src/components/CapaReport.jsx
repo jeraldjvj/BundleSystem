@@ -77,13 +77,13 @@ function CapaReport() {
 
   const brandMeta = useMemo(() => {
     const map = {};
-    brandsData.forEach(b => { map[(b.name || '').toLowerCase()] = b; });
+    brandsData.forEach(b => { map[(b.brandName || '').toLowerCase()] = b; });
     return map;
   }, [brandsData]);
 
   const displayName = (key) => {
     const meta = brandMeta[key];
-    if (meta) return meta.name;
+    if (meta) return meta.brandName;
     const fixed = BRAND_ORDER.find(bn => bn.toLowerCase() === key);
     return fixed || key;
   };
@@ -198,12 +198,12 @@ function CapaReport() {
                       borderTop: idx === 0 ? '1px solid #e8ecf5' : 'none'
                     }}>
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          {st.hasData && <CheckCircle />}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                           <div>
                             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>{st.storeName || st.storeCode}</div>
                             <div style={{ fontSize: '0.75rem', color: '#888' }}>{st.userName || '—'}</div>
                           </div>
+                          {st.hasData && <CheckCircle />}
                         </div>
                       </td>
                       {columns.map(key => {
