@@ -224,8 +224,8 @@ function CapaWeeklyUpload() {
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                     padding: '0.6rem 0.9rem', borderRadius: '10px', cursor: 'pointer',
-                    border: selected ? '2px solid #5470c6' : '1px solid #e0e0e0',
-                    backgroundColor: selected ? '#eef2fb' : '#f8f9fa',
+                    border: selected ? '2px solid #5470c6' : hasRecords ? '1px solid #86c5ad' : '1px solid #e0e0e0',
+                    backgroundColor: hasRecords ? '#c9f2e3' : selected ? '#eef2fb' : '#f8f9fa',
                     color: '#333', fontSize: '0.875rem', fontWeight: selected ? 700 : 500
                   }}
                 >
