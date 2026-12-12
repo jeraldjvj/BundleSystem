@@ -21,6 +21,8 @@ function BrandModelList() {
   const [editingModel, setEditingModel] = useState(null);
   const [deletingModel, setDeletingModel] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [filters, setFilters] = useState({});
+  const [activeFilter, setActiveFilter] = useState(null);
   const [formData, setFormData] = useState({ brand_model_name: '', brand_id: '', level: '', status: 'Activo' });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -95,6 +97,53 @@ function BrandModelList() {
     }
   };
 
+  const columns = [
+    { key: 'id', label: 'ID', value: m => m.brandModelId },
+    { key: 'modelo', label: 'Modelo', value: m => m.brandModelName },
+    { key: 'marca', label: 'Marca', value: m => m.brandName },
+    { key: 'level', label: 'Level', value: m => m.level },
+    { key: 'status', label: 'Status', value: m => m.status },
+  ];
+
+  const filteredModels = brandModels.filter(m =>
+    columns.every(c => {
+      const f = (filters[c.key] || '').toLowerCase();
+      if (!f) return true;
+      return String(c.value(m) ?? '').toLowerCase().includes(f);
+    })
+  );
+
+  const filterInputStyle = { width: '100%', marginTop: '0.5rem', padding: '0.35rem 0.6rem', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'normal', boxSizing: 'border-box', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none' };
+
+  const renderFilterableHeader = (col) => (
+    <th key={col.key} style={{ ...thStyle, verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span>{col.label}</span>
+        <button
+          type="button"
+          onClick={() => setActiveFilter(activeFilter === col.key ? null : col.key)}
+          style={{ padding: '0.25rem', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: filters[col.key] ? '#5470c6' : '#6c757d' }}
+          title={`Buscar en ${col.label}`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+      {activeFilter === col.key && (
+        <input
+          type="text"
+          autoFocus
+          placeholder={`Buscar ${col.label}...`}
+          value={filters[col.key] || ''}
+          onChange={(e) => setFilters(prev => ({ ...prev, [col.key]: e.target.value }))}
+          style={filterInputStyle}
+        />
+      )}
+    </th>
+  );
+
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px' }}>{error}</div>;
 
@@ -103,7 +152,7 @@ function BrandModelList() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', marginTop: '10px', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Modelos por Marca</h2>
-          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{brandModels.length} modelo(s) registrados</p>
+          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredModels.length} de {brandModels.length} modelo(s) registrados</p>
         </div>
         {!readOnly && (<button onClick={openForm} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -111,25 +160,21 @@ function BrandModelList() {
         </button>)}
       </div>
 
-      {brandModels.length === 0 ? (
+      {filteredModels.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem', color: '#888', backgroundColor: 'white', borderRadius: '16px' }}>
-          No hay modelos registrados
+          {brandModels.length === 0 ? 'No hay modelos registrados' : 'No se encontraron resultados para los filtros aplicados'}
         </div>
       ) : (
         <div style={{ overflowX: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto', minWidth: '500px' }}>
             <thead>
               <tr style={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #eee' }}>
-                <th style={thStyle}>ID</th>
-                <th style={thStyle}>Modelo</th>
-                <th style={thStyle}>Marca</th>
-                <th style={thStyle}>Level</th>
-                <th style={thStyle}>Status</th>
+                {columns.map(col => renderFilterableHeader(col))}
                 {!readOnly && <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>}
               </tr>
             </thead>
             <tbody>
-              {brandModels.map((model) => (
+              {filteredModels.map((model) => (
                 <tr key={model.brandModelId} style={{ borderBottom: '1px solid #f0f0f0' }}
                   onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fb'}
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
