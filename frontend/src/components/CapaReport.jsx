@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { capaDatabaseService, brandService, API_BASE } from '../services/api';
+import { capaDatabaseService, brandService, brandModelService, API_BASE } from '../services/api';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
+const LEVEL_ORDER = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
 
 function getPreviousWeekInfo() {
   const now = new Date();
@@ -27,6 +28,12 @@ const logoUrl = (logo) => {
   return logo.startsWith('http') ? logo : `${API_BASE}/${logo}`;
 };
 
+const normalizeLevel = (level) => {
+  const norm = (level || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const found = LEVEL_ORDER.find(l => l.toLowerCase() === norm);
+  return found || 'General';
+};
+
 const CheckCircle = () => (
   <span style={{
     width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#16a34a',
@@ -38,12 +45,273 @@ const CheckCircle = () => (
   </span>
 );
 
+function StoreDetailModal({ store, week, onClose }) {
+  const [entries, setEntries] = useState(null);
+  const [models, setModels] = useState([]);
+  const [brandsData, setBrandsData] = useState([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [entriesRes, modelsRes, brandsRes] = await Promise.all([
+          capaDatabaseService.getWeeklyEntries(store.capaStoresId, week),
+          brandModelService.getBrandModels(),
+          brandService.getBrands(),
+        ]);
+        setEntries(entriesRes.data);
+        setModels(modelsRes.data);
+        setBrandsData(brandsRes.data);
+      } catch (err) {
+        setError('Error al cargar el detalle: ' + (err.response?.data?.error || err.message));
+      }
+    };
+    load();
+  }, [store.capaStoresId, week]);
+
+  const qtyByModel = useMemo(() => {
+    const map = {};
+    (entries || []).forEach(e => { map[Number(e.brandModelId)] = e.qtySales; });
+    return map;
+  }, [entries]);
+
+  const logoByBrand = useMemo(() => {
+    const map = {};
+    brandsData.forEach(b => { map[(b.brandName || '').toLowerCase()] = logoUrl(b.logo); });
+    return map;
+  }, [brandsData]);
+
+  // Modelos activos agrupados por marca -> level, mismo formato que la página de subida
+  const grouped = useMemo(() => {
+    const active = models.filter(m => (m.status || '').trim().toLowerCase() === 'activo');
+    const byBrand = new Map();
+    active.forEach(m => {
+      const bn = m.brandName || 'Sin marca';
+      if (!byBrand.has(bn)) byBrand.set(bn, []);
+      byBrand.get(bn).push(m);
+    });
+    const orderIndex = (name) => {
+      const i = BRAND_ORDER.findIndex(b => b.toLowerCase() === name.toLowerCase());
+      return i === -1 ? BRAND_ORDER.length : i;
+    };
+    return [...byBrand.entries()]
+      .sort((a, b) => orderIndex(a[0]) - orderIndex(b[0]) || a[0].localeCompare(b[0]))
+      .map(([brandName, brandModels]) => {
+        const byLevel = new Map();
+        brandModels.forEach(m => {
+          const lv = normalizeLevel(m.level);
+          if (!byLevel.has(lv)) byLevel.set(lv, []);
+          byLevel.get(lv).push(m);
+        });
+        const levels = LEVEL_ORDER.filter(lv => byLevel.has(lv)).map(lv => ({
+          level: lv,
+          models: byLevel.get(lv).sort((a, b) => a.brandModelName.localeCompare(b.brandModelName)),
+        }));
+        const brandTotal = brandModels.reduce((sum, m) => sum + (qtyByModel[Number(m.brandModelId)] || 0), 0);
+        return { brandName, levels, brandTotal };
+      });
+  }, [models, qtyByModel]);
+
+  const grandTotal = useMemo(() => grouped.reduce((sum, g) => sum + g.brandTotal, 0), [grouped]);
+
+  const shareRows = useMemo(() => {
+    const orderIndex = (name) => {
+      const i = BRAND_ORDER.findIndex(b => b.toLowerCase() === name.toLowerCase());
+      return i === -1 ? BRAND_ORDER.length : i;
+    };
+    return grouped
+      .map(g => ({
+        brandName: g.brandName,
+        qty: g.brandTotal,
+        pct: grandTotal > 0 ? (g.brandTotal / grandTotal) * 100 : 0,
+      }))
+      .sort((a, b) => orderIndex(a.brandName) - orderIndex(b.brandName) || a.brandName.localeCompare(b.brandName));
+  }, [grouped, grandTotal]);
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.55)', zIndex: 1200,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          backgroundColor: '#f4f6fa', borderRadius: '16px', width: '100%', maxWidth: '980px',
+          maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+        }}
+      >
+        {/* Encabezado del modal */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
+          padding: '1rem 1.25rem', backgroundColor: '#2d3f6e', color: 'white', flexShrink: 0
+        }}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{store.storeName || store.storeCode}</div>
+            <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>
+              {store.userName || '—'} · Semana W{week}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', cursor: 'pointer',
+              width: '34px', height: '34px', borderRadius: '50%', fontSize: '1.1rem', lineHeight: 1, flexShrink: 0
+            }}
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Cuerpo: detalle + share */}
+        <div style={{ display: 'flex', gap: '0', overflow: 'hidden', flex: 1, flexWrap: 'wrap' }}>
+          {/* Detalle como lo subió el promotor */}
+          <div style={{ flex: '1 1 420px', overflowY: 'auto', padding: '1rem', minWidth: 0 }}>
+            {error && <div style={{ padding: '0.75rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.85rem' }}>{error}</div>}
+            {!entries && !error && <div style={{ textAlign: 'center', padding: '2rem', color: '#888' }}>Cargando...</div>}
+            {entries && grouped.map(({ brandName, levels, brandTotal }) => {
+              const logo = logoByBrand[brandName.toLowerCase()];
+              return (
+                <div key={brandName} style={{
+                  backgroundColor: 'white', borderRadius: '12px', marginBottom: '0.75rem',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)', overflow: 'hidden'
+                }}>
+                  {/* Cabecera de marca: logo + total */}
+                  <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '0.6rem 0.9rem', borderBottom: '1px solid #f0f0f0'
+                  }}>
+                    {logo ? (
+                      <img src={logo} alt={brandName} style={{ height: '26px', maxWidth: '90px', objectFit: 'contain' }} />
+                    ) : (
+                      <span style={{ fontWeight: 700, color: '#1a2340', fontSize: '0.9rem' }}>{brandName}</span>
+                    )}
+                    <span style={{
+                      minWidth: '2rem', textAlign: 'center', padding: '0.2rem 0.55rem', borderRadius: '999px',
+                      backgroundColor: brandTotal > 0 ? '#2d3f6e' : '#e9e9e9', color: brandTotal > 0 ? 'white' : '#999',
+                      fontSize: '0.82rem', fontWeight: 700
+                    }}>
+                      {brandTotal}
+                    </span>
+                  </div>
+                  {/* Niveles y modelos */}
+                  {levels.map(({ level, models: lvlModels }) => (
+                    <div key={level}>
+                      <div style={{
+                        padding: '0.35rem 0.9rem', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.05em',
+                        color: '#8a93ad', backgroundColor: '#f8f9fc', textTransform: 'uppercase'
+                      }}>
+                        {level}
+                      </div>
+                      {lvlModels.map(m => {
+                        const qty = qtyByModel[Number(m.brandModelId)] || 0;
+                        return (
+                          <div key={m.brandModelId} style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            padding: '0.45rem 0.9rem', borderBottom: '1px solid #f6f7fa',
+                            backgroundColor: qty > 0 ? '#f2f7ff' : 'transparent'
+                          }}>
+                            <span style={{ fontSize: '0.83rem', color: '#1a2340', fontWeight: qty > 0 ? 600 : 400 }}>
+                              {m.brandModelName}
+                            </span>
+                            <span style={{
+                              minWidth: '2.4rem', textAlign: 'center', padding: '0.2rem 0.5rem', borderRadius: '8px',
+                              border: qty > 0 ? '1px solid #bcd3f7' : '1px solid #e5e5e5',
+                              backgroundColor: qty > 0 ? '#e8f0fe' : '#fafafa',
+                              color: qty > 0 ? '#2d3f6e' : '#aaa', fontSize: '0.83rem', fontWeight: qty > 0 ? 700 : 400
+                            }}>
+                              {qty}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tabla de Share a la derecha */}
+          <div style={{
+            flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
+            overflowY: 'auto', padding: '1rem'
+          }}>
+            <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: '#1a2340', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Share por marca
+            </h4>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: 'left', fontSize: '0.7rem', color: '#888', padding: '0.3rem 0.25rem', borderBottom: '2px solid #eef0f5' }}>Marca</th>
+                  <th style={{ textAlign: 'center', fontSize: '0.7rem', color: '#888', padding: '0.3rem 0.25rem', borderBottom: '2px solid #eef0f5' }}>Cant.</th>
+                  <th style={{ textAlign: 'right', fontSize: '0.7rem', color: '#888', padding: '0.3rem 0.25rem', borderBottom: '2px solid #eef0f5' }}>%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries && shareRows.map(row => {
+                  const logo = logoByBrand[row.brandName.toLowerCase()];
+                  return (
+                    <tr key={row.brandName}>
+                      <td style={{ padding: '0.45rem 0.25rem', borderBottom: '1px solid #f4f5f9' }}>
+                        {logo ? (
+                          <img src={logo} alt={row.brandName} title={row.brandName} style={{ height: '18px', maxWidth: '56px', objectFit: 'contain', display: 'block' }} />
+                        ) : (
+                          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#444' }}>{row.brandName}</span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center', fontSize: '0.8rem', color: row.qty > 0 ? '#1a2340' : '#bbb', fontWeight: row.qty > 0 ? 600 : 400, padding: '0.45rem 0.25rem', borderBottom: '1px solid #f4f5f9' }}>
+                        {row.qty}
+                      </td>
+                      <td style={{ textAlign: 'right', padding: '0.45rem 0.25rem', borderBottom: '1px solid #f4f5f9' }}>
+                        <span style={{
+                          fontSize: '0.78rem', fontWeight: 700,
+                          color: row.pct > 0 ? '#2d3f6e' : '#bbb'
+                        }}>
+                          {row.pct > 0 ? `${row.pct.toFixed(1)}%` : '—'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {entries && (
+                  <tr>
+                    <td style={{ padding: '0.5rem 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#1a2340' }}>TOTAL</td>
+                    <td style={{ textAlign: 'center', padding: '0.5rem 0.25rem' }}>
+                      <span style={{
+                        padding: '0.15rem 0.55rem', borderRadius: '999px', backgroundColor: grandTotal > 0 ? '#2d3f6e' : '#e9e9e9',
+                        color: grandTotal > 0 ? 'white' : '#999', fontSize: '0.8rem', fontWeight: 700
+                      }}>
+                        {grandTotal}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'right', padding: '0.5rem 0.25rem', fontSize: '0.78rem', fontWeight: 700, color: '#1a2340' }}>
+                      {grandTotal > 0 ? '100%' : '—'}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {entries && grandTotal === 0 && (
+              <p style={{ fontSize: '0.75rem', color: '#aaa', marginTop: '0.75rem' }}>La tienda no registró ventas esta semana.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CapaReport() {
   const weekInfo = useMemo(getPreviousWeekInfo, []);
   const [rows, setRows] = useState([]);
   const [brandsData, setBrandsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedStore, setSelectedStore] = useState(null);
 
   useEffect(() => {
     const load = async () => {
@@ -199,8 +467,14 @@ function CapaReport() {
                     }}>
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                          <div>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>{st.storeName || st.storeCode}</div>
+                          <div
+                            onClick={() => setSelectedStore(st)}
+                            title="Ver detalle"
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#007bff', textDecoration: 'underline', textUnderlineOffset: '2px' }}>
+                              {st.storeName || st.storeCode}
+                            </div>
                             <div style={{ fontSize: '0.75rem', color: '#888' }}>{st.userName || '—'}</div>
                           </div>
                           {st.hasData && <CheckCircle />}
@@ -230,6 +504,14 @@ function CapaReport() {
             </div>
           </div>
         ))
+      )}
+
+      {selectedStore && (
+        <StoreDetailModal
+          store={selectedStore}
+          week={weekInfo.week}
+          onClose={() => setSelectedStore(null)}
+        />
       )}
     </div>
   );
