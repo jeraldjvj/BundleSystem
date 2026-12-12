@@ -29,6 +29,14 @@ const fmtDateISO = (d) => {
 const LEVEL_ORDER = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
 const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno'];
 
+// Lleva cualquier variante de escritura del level a su forma canonica
+const canonLevel = (lv) => {
+  const clean = (lv || '').trim().toLowerCase();
+  if (!clean) return 'General';
+  const found = LEVEL_ORDER.find(l => l.toLowerCase() === clean);
+  return found || lv;
+};
+
 const logoSrc = (logo) => {
   if (!logo) return null;
   return logo.startsWith('http') ? logo : `${API_BASE}/${logo}`;
@@ -133,6 +141,8 @@ function CapaWeeklyUpload() {
     }
   };
 
+  const grandTotal = Object.values(quantities).reduce((sum, q) => sum + (parseInt(q, 10) || 0), 0);
+
   const toggleBrand = (brandId) => {
     setCollapsedBrands(prev => {
       const next = new Set(prev);
@@ -175,20 +185,20 @@ function CapaWeeklyUpload() {
         border-radius: 0 0 16px 16px !important;
       }
       .capa-save-bar {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 150;
-        backgroundColor: white;
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 900;
         background: white;
-        padding: 0.75rem 1rem;
-        box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+        padding: 0.7rem 1rem;
+        box-shadow: 0 -4px 16px rgba(0,0,0,0.15);
+        border-top: 1px solid #eee;
+        margin-bottom: 0 !important;
         display: flex;
-        justify-content: flex-end;
-      }
-      .capa-save-bar button {
-        flex: 1;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
       }
     }
   `;
@@ -275,7 +285,7 @@ function CapaWeeklyUpload() {
                 {!collapsedBrands.has(brand.brandId) && (() => {
                   const byLevel = new Map();
                   models.forEach(m => {
-                    const lv = m.level || 'General';
+                    const lv = canonLevel(m.level);
                     if (!byLevel.has(lv)) byLevel.set(lv, []);
                     byLevel.get(lv).push(m);
                   });
@@ -355,7 +365,17 @@ function CapaWeeklyUpload() {
               </div>
             ))}
 
-            <div className="capa-save-bar" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2rem' }}>
+            <div className="capa-save-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.85rem', color: '#666', fontWeight: 600 }}>Total:</span>
+                <span style={{
+                  minWidth: '2.2rem', textAlign: 'center', padding: '0.3rem 0.8rem', borderRadius: '999px',
+                  backgroundColor: grandTotal > 0 ? '#2d3f6e' : '#e0e0e0', color: grandTotal > 0 ? 'white' : '#888',
+                  fontSize: '1rem', fontWeight: 700
+                }}>
+                  {grandTotal}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={handleSave}
