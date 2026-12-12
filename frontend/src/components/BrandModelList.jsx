@@ -18,7 +18,7 @@ function BrandModelList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ brand_model_name: '', brand_id: '' });
+  const [formData, setFormData] = useState({ brand_model_name: '', brand_id: '', level: '' });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -41,7 +41,7 @@ function BrandModelList() {
   useEffect(() => { loadData(); }, []);
 
   const openForm = () => {
-    setFormData({ brand_model_name: '', brand_id: '' });
+    setFormData({ brand_model_name: '', brand_id: '', level: '' });
     setFormError('');
     setShowForm(true);
   };
@@ -54,6 +54,7 @@ function BrandModelList() {
       await brandModelService.createBrandModel({
         brand_model_name: formData.brand_model_name,
         brand_id: parseInt(formData.brand_id),
+        level: formData.level,
       });
       setShowForm(false);
       loadData();
@@ -92,6 +93,7 @@ function BrandModelList() {
                 <th style={thStyle}>ID</th>
                 <th style={thStyle}>Modelo</th>
                 <th style={thStyle}>Marca</th>
+                <th style={thStyle}>Level</th>
               </tr>
             </thead>
             <tbody>
@@ -102,6 +104,7 @@ function BrandModelList() {
                   <td style={{ ...tdStyle, color: '#1a2340', fontWeight: 600 }}>{model.brandModelId}</td>
                   <td style={tdStyle}>{model.brandModelName}</td>
                   <td style={tdStyle}>{model.brandName || '—'}</td>
+                  <td style={tdStyle}>{model.level || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -158,6 +161,23 @@ function BrandModelList() {
                   maxLength={45}
                   style={inputStyle}
                 />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label htmlFor="level" style={labelStyle}>Level: *</label>
+                <select
+                  id="level"
+                  value={formData.level}
+                  onChange={(e) => setFormData(prev => ({ ...prev, level: e.target.value }))}
+                  required
+                  style={{ ...inputStyle, cursor: 'pointer' }}
+                >
+                  <option value="">Selecciona un level</option>
+                  <option value="Entry-level">Entry-level</option>
+                  <option value="Mid-range">Mid-range</option>
+                  <option value="Upper mid-range">Upper mid-range</option>
+                  <option value="High-end">High-end</option>
+                  <option value="Ultra-high-end">Ultra-high-end</option>
+                </select>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button

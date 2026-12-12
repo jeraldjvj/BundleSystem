@@ -7,6 +7,7 @@ export const brandModelIdSchema = z.object({
 export const createBrandModelSchema = z.object({
   brand_model_name: z.string().min(1).max(45),
   brand_id: z.coerce.number().int().positive(),
+  level: z.string().min(1).max(45),
 });
 
 export const updateBrandModelSchema = createBrandModelSchema.partial();

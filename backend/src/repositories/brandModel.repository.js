@@ -1,15 +1,16 @@
 import { pool } from '../config/database.js';
 
-const UPDATABLE_FIELDS = ['brand_model_name', 'brand_id'];
+const UPDATABLE_FIELDS = ['brand_model_name', 'brand_id', 'level'];
 
 const toBrandModel = (row) => ({
   brandModelId: row.brand_model_id,
   brandModelName: row.brand_model_name,
   brandId: row.brand_id,
+  level: row.level,
   brandName: row.brand_name,
 });
 
-const SELECT_JOIN = `SELECT bm.brand_model_id, bm.brand_model_name, bm.brand_id, b.brand_name
+const SELECT_JOIN = `SELECT bm.brand_model_id, bm.brand_model_name, bm.brand_id, bm.level, b.brand_name
   FROM brand_model bm LEFT JOIN brand b ON bm.brand_id = b.brand_id`;
 
 export const brandModelRepository = {
@@ -23,13 +24,13 @@ export const brandModelRepository = {
     return rows.length ? toBrandModel(rows[0]) : null;
   },
 
-  async create({ brand_model_name, brand_id }) {
+  async create({ brand_model_name, brand_id, level }) {
     const [[{ nextId }]] = await pool.query(
       'SELECT COALESCE(MAX(brand_model_id), 0) + 1 AS nextId FROM brand_model',
     );
     await pool.query(
-      'INSERT INTO brand_model (brand_model_id, brand_model_name, brand_id) VALUES (?, ?, ?)',
-      [nextId, brand_model_name, brand_id],
+      'INSERT INTO brand_model (brand_model_id, brand_model_name, brand_id, level) VALUES (?, ?, ?, ?)',
+      [nextId, brand_model_name, brand_id, level],
     );
     return this.findById(nextId);
   },

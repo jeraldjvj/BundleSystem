@@ -318,6 +318,7 @@ CREATE TABLE `brand_model` (
   `brand_model_id` bigint NOT NULL,
   `brand_model_name` varchar(45) NOT NULL,
   `brand_id` int NOT NULL,
+  `level` varchar(45) NOT NULL,
   PRIMARY KEY (`brand_model_id`),
   KEY `fk_brand_id_idx` (`brand_id`),
   CONSTRAINT `fk_brand_id` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`brand_id`)
