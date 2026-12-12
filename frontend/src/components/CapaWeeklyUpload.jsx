@@ -170,6 +170,10 @@ function CapaWeeklyUpload() {
 
   const selectedStoreObj = stores.find(st => String(st.capaStoresId) === String(selectedStoreId));
   const grandTotal = Object.values(quantities).reduce((sum, q) => sum + (parseInt(q, 10) || 0), 0);
+  const hasUnsavedChanges = (() => {
+    const ids = new Set([...Object.keys(quantities), ...Object.keys(savedQuantities)]);
+    return [...ids].some(id => (parseInt(quantities[id], 10) || 0) !== (parseInt(savedQuantities[id], 10) || 0));
+  })();
 
   const toggleBrand = (brandId) => {
     setCollapsedBrands(prev => {
@@ -418,7 +422,7 @@ function CapaWeeklyUpload() {
                 <span style={{ fontSize: '0.85rem', color: '#666', fontWeight: 600 }}>Total:</span>
                 <span style={{
                   minWidth: '2.2rem', textAlign: 'center', padding: '0.3rem 0.8rem', borderRadius: '999px',
-                  backgroundColor: grandTotal > 0 ? '#2d3f6e' : '#e0e0e0', color: grandTotal > 0 ? 'white' : '#888',
+                  backgroundColor: hasUnsavedChanges ? '#e8a020' : grandTotal > 0 ? '#2d3f6e' : '#e0e0e0', color: hasUnsavedChanges || grandTotal > 0 ? 'white' : '#888',
                   fontSize: '1rem', fontWeight: 700
                 }}>
                   {grandTotal}
