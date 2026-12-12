@@ -299,6 +299,65 @@ CREATE TABLE `stores_by_seller` (
   CONSTRAINT `user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- -----------------------------------------------------
+-- Table `bundle_system`.`brand`
+-- -----------------------------------------------------
+
+CREATE TABLE `brand` (
+  `brand_id` int NOT NULL,
+  `brand_name` varchar(45) NOT NULL,
+  `logo` varchar(255) NOT NULL,
+  PRIMARY KEY (`brand_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`brand_model`
+-- -----------------------------------------------------
+
+CREATE TABLE `brand_model` (
+  `brand_model_id` bigint NOT NULL,
+  `brand_model_name` varchar(45) NOT NULL,
+  `brand_id` int NOT NULL,
+  PRIMARY KEY (`brand_model_id`),
+  KEY `fk_brand_id_idx` (`brand_id`),
+  CONSTRAINT `fk_brand_id` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`brand_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`capa_stores`
+-- -----------------------------------------------------
+
+CREATE TABLE `capa_stores` (
+  `capa_stores_id` int NOT NULL,
+  `user_id` bigint NOT NULL,
+  `store_code` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `best_brand` varchar(45) NOT NULL,
+  `status` varchar(45) NOT NULL,
+  PRIMARY KEY (`capa_stores_id`),
+  KEY `fk_capa_user_id_idx` (`user_id`),
+  KEY `fk_capa_store_code_idx` (`store_code`),
+  CONSTRAINT `fk_capa_store_code` FOREIGN KEY (`store_code`) REFERENCES `stores` (`store_code`),
+  CONSTRAINT `fk_capa_user_id` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`capa_database`
+-- -----------------------------------------------------
+
+CREATE TABLE `capa_database` (
+  `capa_database_id` bigint NOT NULL,
+  `brand_model_id` bigint NOT NULL,
+  `capa_stores_id` int NOT NULL,
+  `qty_sales` int NOT NULL DEFAULT '0',
+  `date` date NOT NULL,
+  `week` int NOT NULL,
+  PRIMARY KEY (`capa_database_id`),
+  KEY `fk_brand_model_id_idx` (`brand_model_id`),
+  KEY `fk_capa_stores_id_idx` (`capa_stores_id`),
+  CONSTRAINT `fk_brand_model_id` FOREIGN KEY (`brand_model_id`) REFERENCES `brand_model` (`brand_model_id`),
+  CONSTRAINT `fk_capa_stores_id` FOREIGN KEY (`capa_stores_id`) REFERENCES `capa_stores` (`capa_stores_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;

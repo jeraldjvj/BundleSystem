@@ -157,6 +157,31 @@ export const saleService = {
   createSale: (data) => api.post('/sales', data),
 };
 
+export const brandService = {
+  getBrands: () => api.get('/brands'),
+  createBrand: (data) => api.post('/brands', data),
+  updateBrand: (id, data) => api.patch(`/brands/${id}`, data),
+  deleteBrand: (id) => api.delete(`/brands/${id}`),
+};
+
+export const brandModelService = {
+  getBrandModels: () => api.get('/brand-models'),
+  createBrandModel: (data) => api.post('/brand-models', data),
+  updateBrandModel: (id, data) => api.patch(`/brand-models/${id}`, data),
+  deleteBrandModel: (id) => api.delete(`/brand-models/${id}`),
+};
+
+export const capaDatabaseService = {
+  getCapaDatabase: () => api.get('/capa-database'),
+};
+
+export const capaStoreService = {
+  getCapaStores: () => api.get('/capa-stores'),
+  createCapaStore: (data) => api.post('/capa-stores', data),
+  updateCapaStore: (id, data) => api.patch(`/capa-stores/${id}`, data),
+  deleteCapaStore: (id) => api.delete(`/capa-stores/${id}`),
+};
+
 export const bundleDeliveredService = {
   getDeliveries: () => api.get('/bundle-delivered'),
   createDelivery: (data) => api.post('/bundle-delivered', data),

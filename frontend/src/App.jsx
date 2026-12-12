@@ -18,6 +18,10 @@ import SmartphoneModelForm from './components/SmartphoneModelForm';
 import SmartphoneModelList from './components/SmartphoneModelList';
 import DistributorForm from './components/DistributorForm';
 import DistributorList from './components/DistributorList';
+import BrandList from './components/BrandList';
+import BrandModelList from './components/BrandModelList';
+import CapaStoreList from './components/CapaStoreList';
+import CapaDetail from './components/CapaDetail';
 import BundleForm from './components/BundleForm';
 import BundleList from './components/BundleList';
 import InventoryStatus from './components/InventoryStatus';
@@ -695,6 +699,50 @@ function AppContent() {
             )}
           </>
         ) : currentView === 'distributors' && !canAccessManagement ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'brands' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <BrandList />
+          </div>
+        ) : currentView === 'brands' && user.levelUser !== 'Office Manager' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'brandModels' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <BrandModelList />
+          </div>
+        ) : currentView === 'brandModels' && user.levelUser !== 'Office Manager' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'capaDetail' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <CapaDetail />
+          </div>
+        ) : currentView === 'capaDetail' && user.levelUser !== 'Office Manager' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'capaStores' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <CapaStoreList />
+          </div>
+        ) : currentView === 'capaStores' && user.levelUser !== 'Office Manager' ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
