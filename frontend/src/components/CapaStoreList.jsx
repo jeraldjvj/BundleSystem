@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { capaStoreService, userService, storeService } from '../services/api';
+import { capaStoreService, userService, storeService, brandService } from '../services/api';
 
 const thStyle = { padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' };
 const tdStyle = { padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' };
@@ -18,6 +18,7 @@ function CapaStoreList() {
   const [capaStores, setCapaStores] = useState([]);
   const [users, setUsers] = useState([]);
   const [stores, setStores] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -26,19 +27,24 @@ function CapaStoreList() {
   const [formError, setFormError] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [storeSearch, setStoreSearch] = useState('');
+  const [showStoreDropdown, setShowStoreDropdown] = useState(false);
+  const storeDropdownRef = useRef(null);
   const userDropdownRef = useRef(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [capaRes, usersRes, storesRes] = await Promise.all([
+      const [capaRes, usersRes, storesRes, brandsRes] = await Promise.all([
         capaStoreService.getCapaStores(),
         userService.getUsers(),
         storeService.getStores(),
+        brandService.getBrands(),
       ]);
       setCapaStores(capaRes.data);
       setUsers(usersRes.data);
       setStores(storesRes.data);
+      setBrands(brandsRes.data);
     } catch (err) {
       setError('Error al cargar tiendas CAPA: ' + err.message);
     } finally {
@@ -54,6 +60,9 @@ function CapaStoreList() {
       if (userDropdownRef.current && !userDropdownRef.current.contains(e.target)) {
         setShowUserDropdown(false);
       }
+      if (storeDropdownRef.current && !storeDropdownRef.current.contains(e.target)) {
+        setShowStoreDropdown(false);
+      }
     };
     document.addEventListener('mousedown', onClickOutside);
     return () => document.removeEventListener('mousedown', onClickOutside);
@@ -62,6 +71,7 @@ function CapaStoreList() {
   const openForm = () => {
     setFormData({ user_id: '', store_code: '', best_brand: '', status: 'Activo' });
     setUserSearch('');
+    setStoreSearch('');
     setFormError('');
     setShowForm(true);
   };
@@ -73,6 +83,12 @@ function CapaStoreList() {
   );
 
   const sortedStores = [...stores].sort((a, b) => (a.storeName || '').localeCompare(b.storeName || ''));
+  const selectedStore = stores.find(st => String(st.storeCode) === String(formData.store_code));
+  const filteredStores = sortedStores.filter(st =>
+    (st.storeName || '').toLowerCase().includes(storeSearch.toLowerCase()) ||
+    String(st.storeCode || '').toLowerCase().includes(storeSearch.toLowerCase()) ||
+    (st.city || '').toLowerCase().includes(storeSearch.toLowerCase())
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -122,7 +138,7 @@ function CapaStoreList() {
                 <th style={thStyle}>ID</th>
                 <th style={thStyle}>Usuario</th>
                 <th style={thStyle}>Tienda</th>
-                <th style={thStyle}>Best Brand</th>
+                <th style={thStyle}>Mejor Marca</th>
                 <th style={thStyle}>Estatus</th>
               </tr>
             </thead>
@@ -169,7 +185,7 @@ function CapaStoreList() {
               boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
             }}
           >
-            <h3 style={{ margin: '0 0 1rem', color: '#1a2340' }}>Crear Tienda CAPA</h3>
+            <h3 style={{ margin: '0 0 1rem', color: '#1a2340' }}>Crear tiendas para CAPA</h3>
             {formError && (
               <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '10px', fontSize: '0.875rem' }}>{formError}</div>
             )}
@@ -230,35 +246,77 @@ function CapaStoreList() {
                 {!formData.user_id && <input type="text" required style={{ position: 'absolute', opacity: 0, height: 0, pointerEvents: 'none' }} tabIndex={-1} value="" onChange={() => {}} />}
               </div>
 
-              {/* Tienda */}
-              <div style={{ marginBottom: '1rem' }}>
-                <label htmlFor="store_code" style={labelStyle}>Tienda: *</label>
-                <select
-                  id="store_code"
-                  value={formData.store_code}
-                  onChange={(e) => setFormData(prev => ({ ...prev, store_code: e.target.value }))}
-                  required
-                  style={{ ...inputStyle, cursor: 'pointer' }}
+              {/* Tienda con búsqueda */}
+              <div style={{ marginBottom: '1rem', position: 'relative' }} ref={storeDropdownRef}>
+                <label style={labelStyle}>Tienda: *</label>
+                <button
+                  type="button"
+                  onClick={() => setShowStoreDropdown(v => !v)}
+                  style={{ ...inputStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', color: selectedStore ? '#333' : '#888' }}
                 >
-                  <option value="">Selecciona una tienda</option>
-                  {sortedStores.map(st => (
-                    <option key={st.storeCode} value={st.storeCode}>{st.storeName} · {st.city}</option>
-                  ))}
-                </select>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {selectedStore ? `${selectedStore.storeName} · ${selectedStore.city}` : 'Selecciona una tienda'}
+                  </span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </button>
+                {showStoreDropdown && (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+                    backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.15)', marginTop: '0.25rem', overflow: 'hidden'
+                  }}>
+                    <div style={{ padding: '0.5rem', borderBottom: '1px solid #f0f0f0' }}>
+                      <input
+                        type="text"
+                        autoFocus
+                        placeholder="Buscar tienda..."
+                        value={storeSearch}
+                        onChange={(e) => setStoreSearch(e.target.value)}
+                        style={{ ...inputStyle, padding: '0.45rem 0.7rem', fontSize: '0.85rem' }}
+                      />
+                    </div>
+                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                      {filteredStores.length === 0 && (
+                        <div style={{ padding: '0.75rem 1rem', color: '#888', fontSize: '0.85rem' }}>Sin resultados</div>
+                      )}
+                      {filteredStores.map(st => (
+                        <button
+                          key={st.storeCode}
+                          type="button"
+                          onClick={() => { setFormData(prev => ({ ...prev, store_code: st.storeCode })); setShowStoreDropdown(false); setStoreSearch(''); }}
+                          style={{
+                            width: '100%', padding: '0.6rem 1rem', border: 'none', borderBottom: '1px solid #f5f5f5',
+                            backgroundColor: String(formData.store_code) === String(st.storeCode) ? '#e3ecfd' : 'transparent',
+                            cursor: 'pointer', textAlign: 'left', fontSize: '0.875rem', color: '#333'
+                          }}
+                        >
+                          {st.storeName}
+                          <span style={{ display: 'block', fontSize: '0.75rem', color: '#888' }}>{st.city} · {st.storeCode}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {!formData.store_code && <input type="text" required style={{ position: 'absolute', opacity: 0, height: 0, pointerEvents: 'none' }} tabIndex={-1} value="" onChange={() => {}} />}
               </div>
 
-              {/* Best Brand */}
+              {/* Mejor Marca */}
               <div style={{ marginBottom: '1rem' }}>
-                <label htmlFor="best_brand" style={labelStyle}>Best Brand: *</label>
-                <input
-                  type="text"
+                <label htmlFor="best_brand" style={labelStyle}>Mejor Marca: *</label>
+                <select
                   id="best_brand"
-                  maxLength={45}
                   value={formData.best_brand}
                   onChange={(e) => setFormData(prev => ({ ...prev, best_brand: e.target.value }))}
                   required
-                  style={inputStyle}
-                />
+                  style={{ ...inputStyle, cursor: 'pointer' }}
+                >
+                  <option value="">Selecciona una marca</option>
+                  {brands.map(b => (
+                    <option key={b.brandId} value={b.brandName}>{b.brandName}</option>
+                  ))}
+                </select>
               </div>
 
               {/* Estatus */}
