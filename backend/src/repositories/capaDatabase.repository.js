@@ -82,6 +82,28 @@ export const capaDatabaseRepository = {
     }
   },
 
+  async findById(capaDatabaseId) {
+    const [rows] = await pool.query(`${SELECT_JOIN} WHERE cd.capa_database_id = ?`, [capaDatabaseId]);
+    return rows.length ? toCapaDatabase(rows[0]) : null;
+  },
+
+  async update(capaDatabaseId, data) {
+    const fields = ['qty_sales', 'week', 'date'].filter((f) => data[f] !== undefined);
+    if (fields.length) {
+      const [result] = await pool.query(
+        `UPDATE capa_database SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE capa_database_id = ?`,
+        [...fields.map((f) => data[f]), capaDatabaseId],
+      );
+      if (result.affectedRows === 0) return null;
+    }
+    return this.findById(capaDatabaseId);
+  },
+
+  async remove(capaDatabaseId) {
+    const [result] = await pool.query('DELETE FROM capa_database WHERE capa_database_id = ?', [capaDatabaseId]);
+    return result.affectedRows > 0;
+  },
+
   async findAll() {
     const [rows] = await pool.query(`${SELECT_JOIN} ORDER BY cd.date DESC, cd.capa_database_id DESC`);
     return rows.map(toCapaDatabase);

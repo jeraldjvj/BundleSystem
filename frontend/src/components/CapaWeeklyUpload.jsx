@@ -68,7 +68,7 @@ function CapaWeeklyUpload() {
         ]);
         setStores(storesRes.data);
         setBrands(brandsRes.data);
-        setBrandModels(modelsRes.data.filter(m => m.status === 'Activo'));
+        setBrandModels(modelsRes.data.filter(m => (m.status || '').trim().toLowerCase() === 'activo'));
         setSavedStoreIds(new Set(summaryRes.data.map(Number)));
       } catch (err) {
         setError('Error al cargar los datos: ' + (err.response?.data?.error || err.message));
@@ -164,8 +164,38 @@ function CapaWeeklyUpload() {
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
 
+  const stickyStyles = `
+    @media (max-width: 640px) {
+      .capa-store-card {
+        position: sticky;
+        top: 0;
+        z-index: 150;
+        margin-left: -0.5rem;
+        margin-right: -0.5rem;
+        border-radius: 0 0 16px 16px !important;
+      }
+      .capa-save-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 150;
+        backgroundColor: white;
+        background: white;
+        padding: 0.75rem 1rem;
+        box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+        display: flex;
+        justify-content: flex-end;
+      }
+      .capa-save-bar button {
+        flex: 1;
+      }
+    }
+  `;
+
   return (
-    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '900px' }}>
+    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '900px', paddingBottom: '5.5rem' }}>
+      <style>{stickyStyles}</style>
       <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
         <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Subir CAPA Semanal</h2>
         <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
@@ -177,7 +207,7 @@ function CapaWeeklyUpload() {
       {success && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '10px', fontSize: '0.875rem' }}>{success}</div>}
 
       {/* Selección de tienda */}
-      <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
+      <div className="capa-store-card" style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
         <h3 style={{ margin: '0 0 0.75rem', color: '#1a2340', fontSize: '1rem' }}>Selecciona la tienda</h3>
         {stores.length === 0 ? (
           <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>No tienes tiendas CAPA asignadas.</p>
@@ -325,7 +355,7 @@ function CapaWeeklyUpload() {
               </div>
             ))}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2rem' }}>
+            <div className="capa-save-bar" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2rem' }}>
               <button
                 type="button"
                 onClick={handleSave}

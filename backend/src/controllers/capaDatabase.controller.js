@@ -29,6 +29,18 @@ export const capaDatabaseController = {
     res.json(await capaDatabaseRepository.findStoreIdsWithWeeklyEntries(req.user.userId, week));
   },
 
+  async update(req, res) {
+    const record = await capaDatabaseRepository.update(req.params.capa_database_id, req.body);
+    if (!record) throw new HttpError(404, 'Registro no encontrado');
+    res.json(record);
+  },
+
+  async remove(req, res) {
+    const deleted = await capaDatabaseRepository.remove(req.params.capa_database_id);
+    if (!deleted) throw new HttpError(404, 'Registro no encontrado');
+    res.status(204).send();
+  },
+
   async saveWeekly(req, res) {
     const { capa_stores_id, week, date, entries } = req.body;
     await assertStoreAccess(Number(capa_stores_id), req.user);

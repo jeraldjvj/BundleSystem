@@ -3,6 +3,8 @@ import { capaDatabaseService } from '../services/api';
 
 const ROWS_PER_PAGE = 50;
 
+const INPUT_STYLE = { width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' };
+
 const thStyle = { padding: '0.9rem 1.25rem', textAlign: 'left', fontWeight: 'bold', color: '#495057', fontSize: '0.85rem' };
 const tdStyle = { padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' };
 
@@ -18,21 +20,67 @@ function CapaDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [deletingRecord, setDeletingRecord] = useState(null);
+  const [editForm, setEditForm] = useState({ qty_sales: '', week: '', date: '' });
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [formError, setFormError] = useState('');
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const response = await capaDatabaseService.getCapaDatabase();
-        setRecords(response.data);
-      } catch (err) {
-        setError('Error al cargar el detalle de CAPA: ' + err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
+  const load = async () => {
+    try {
+      setLoading(true);
+      const response = await capaDatabaseService.getCapaDatabase();
+      setRecords(response.data);
+    } catch (err) {
+      setError('Error al cargar el detalle de CAPA: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const openEditForm = (row) => {
+    const d = new Date(row.date);
+    const p = (n) => String(n).padStart(2, '0');
+    const dateStr = isNaN(d) ? String(row.date).slice(0, 10) : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    setEditingRecord(row);
+    setEditForm({ qty_sales: row.qtySales, week: row.week, date: dateStr });
+    setFormError('');
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError('');
+    try {
+      await capaDatabaseService.updateCapaRecord(editingRecord.capaDatabaseId, {
+        qty_sales: parseInt(editForm.qty_sales),
+        week: parseInt(editForm.week),
+        date: editForm.date,
+      });
+      setEditingRecord(null);
+      load();
+    } catch (err) {
+      setFormError('Error al actualizar el registro: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await capaDatabaseService.deleteCapaRecord(deletingRecord.capaDatabaseId);
+      setDeletingRecord(null);
+      load();
+    } catch (err) {
+      alert('Error al eliminar el registro: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(records.length / ROWS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
@@ -66,6 +114,7 @@ function CapaDetail() {
                 <th style={thStyle}>Cantidad de Ventas</th>
                 <th style={thStyle}>Semana</th>
                 <th style={thStyle}>Fecha</th>
+                <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -81,6 +130,30 @@ function CapaDetail() {
                   <td style={tdStyle}>{row.qtySales}</td>
                   <td style={tdStyle}>{row.week}</td>
                   <td style={tdStyle}>{formatDate(row.date)}</td>
+                  <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
+                    <button
+                      onClick={() => openEditForm(row)}
+                      title="Editar"
+                      style={{
+                        padding: '0.4rem', borderRadius: '8px', cursor: 'pointer',
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        marginRight: '0.4rem', border: '1px solid #007bff', backgroundColor: 'transparent', color: '#007bff'
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button
+                      onClick={() => setDeletingRecord(row)}
+                      title="Eliminar"
+                      style={{
+                        padding: '0.4rem', borderRadius: '8px', cursor: 'pointer',
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        border: '1px solid #dc3545', backgroundColor: 'transparent', color: '#dc3545'
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -118,6 +191,138 @@ function CapaDetail() {
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
+        </div>
+      )}
+
+      {/* Modal de edición */}
+      {editingRecord && (
+        <div
+          onClick={() => !saving && setEditingRecord(null)}
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 2000,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'white', borderRadius: '16px', padding: '2rem',
+              maxWidth: '420px', width: '100%',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.35rem', color: '#1a2340' }}>Editar Registro</h3>
+            <p style={{ margin: '0 0 1rem', color: '#888', fontSize: '0.85rem' }}>
+              {editingRecord.brandModelName} · {editingRecord.storeName || editingRecord.storeCode}
+            </p>
+            {formError && (
+              <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '10px', fontSize: '0.875rem' }}>{formError}</div>
+            )}
+            <form onSubmit={handleSaveEdit}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label htmlFor="qty_sales" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold', fontSize: '0.9rem' }}>Cantidad de Ventas: *</label>
+                <input
+                  type="number"
+                  id="qty_sales"
+                  min="0"
+                  value={editForm.qty_sales}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, qty_sales: e.target.value }))}
+                  required
+                  style={INPUT_STYLE}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label htmlFor="week" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold', fontSize: '0.9rem' }}>Semana: *</label>
+                <input
+                  type="number"
+                  id="week"
+                  min="1"
+                  max="53"
+                  value={editForm.week}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, week: e.target.value }))}
+                  required
+                  style={INPUT_STYLE}
+                />
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label htmlFor="date" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold', fontSize: '0.9rem' }}>Fecha: *</label>
+                <input
+                  type="date"
+                  id="date"
+                  value={editForm.date}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, date: e.target.value }))}
+                  required
+                  style={INPUT_STYLE}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingRecord(null)}
+                  disabled={saving}
+                  style={{ flex: 1, padding: '0.75rem', backgroundColor: 'white', color: '#555', border: '1px solid #ddd', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  style={{ flex: 1, padding: '0.75rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: saving ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
+                >
+                  {saving ? 'Guardando...' : 'Guardar'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmación de eliminación */}
+      {deletingRecord && (
+        <div
+          onClick={() => !deleting && setDeletingRecord(null)}
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 2000,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'white', borderRadius: '16px', padding: '2rem',
+              maxWidth: '400px', width: '100%', textAlign: 'center',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+            }}
+          >
+            <div style={{
+              width: '56px', height: '56px', margin: '0 auto 1rem', borderRadius: '50%',
+              backgroundColor: '#fdecea', display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c0392b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </div>
+            <h3 style={{ margin: '0 0 0.5rem', color: '#1a2340' }}>¿Eliminar registro?</h3>
+            <p style={{ margin: '0 0 1.5rem', color: '#666', fontSize: '0.9rem' }}>
+              Se eliminará el registro de <strong>{deletingRecord.brandModelName}</strong> (semana {deletingRecord.week}). Esta acción no se puede deshacer.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button
+                onClick={() => setDeletingRecord(null)}
+                disabled={deleting}
+                style={{ flex: 1, padding: '0.75rem', backgroundColor: 'white', color: '#555', border: '1px solid #ddd', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                style={{ flex: 1, padding: '0.75rem', backgroundColor: '#c0392b', color: 'white', border: 'none', borderRadius: '10px', cursor: deleting ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
+              >
+                {deleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

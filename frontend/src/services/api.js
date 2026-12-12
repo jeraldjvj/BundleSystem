@@ -181,6 +181,8 @@ export const capaDatabaseService = {
   getWeeklyEntries: (capaStoresId, week) => api.get('/capa-database/weekly', { params: { capa_stores_id: capaStoresId, week } }),
   getWeeklySummary: (week) => api.get('/capa-database/weekly-summary', { params: { week } }),
   saveWeekly: (data) => api.post('/capa-database/weekly', data),
+  updateCapaRecord: (id, data) => api.patch(`/capa-database/${id}`, data),
+  deleteCapaRecord: (id) => api.delete(`/capa-database/${id}`),
 };
 
 export const capaStoreService = {
