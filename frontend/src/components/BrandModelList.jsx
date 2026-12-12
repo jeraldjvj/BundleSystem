@@ -160,9 +160,9 @@ function BrandModelList() {
         </button>)}
       </div>
 
-      {filteredModels.length === 0 ? (
+      {brandModels.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem', color: '#888', backgroundColor: 'white', borderRadius: '16px' }}>
-          {brandModels.length === 0 ? 'No hay modelos registrados' : 'No se encontraron resultados para los filtros aplicados'}
+          No hay modelos registrados
         </div>
       ) : (
         <div style={{ overflowX: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)' }}>
@@ -174,6 +174,13 @@ function BrandModelList() {
               </tr>
             </thead>
             <tbody>
+              {filteredModels.length === 0 && (
+                <tr>
+                  <td colSpan={columns.length + (readOnly ? 0 : 1)} style={{ padding: '1.5rem', textAlign: 'center', color: '#999', fontSize: '0.9rem' }}>
+                    No se encontraron resultados para los filtros aplicados
+                  </td>
+                </tr>
+              )}
               {filteredModels.map((model) => (
                 <tr key={model.brandModelId} style={{ borderBottom: '1px solid #f0f0f0' }}
                   onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fb'}
