@@ -64,6 +64,7 @@ function CapaWeeklyUpload() {
   const [success, setSuccess] = useState('');
   const [collapsedBrands, setCollapsedBrands] = useState(new Set());
   const [showStoreBadge, setShowStoreBadge] = useState(false);
+  const [badgeRight, setBadgeRight] = useState(150);
   const brandsStartRef = useRef(null);
 
   useEffect(() => {
@@ -90,13 +91,25 @@ function CapaWeeklyUpload() {
   }, [weekInfo.week]);
 
   useEffect(() => {
+    const measureProfile = () => {
+      const el = document.getElementById('profile-btn');
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        setBadgeRight(Math.max(90, window.innerWidth - rect.left + 8));
+      }
+    };
     const onScroll = () => {
       if (!brandsStartRef.current) return;
       const rect = brandsStartRef.current.getBoundingClientRect();
       setShowStoreBadge(rect.top <= 90);
     };
+    measureProfile();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', measureProfile);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measureProfile);
+    };
   }, []);
 
   const selectStore = async (storeId) => {
@@ -206,6 +219,7 @@ function CapaWeeklyUpload() {
         background: white;
         padding: 0.7rem 1rem;
         box-shadow: 0 -4px 16px rgba(0,0,0,0.15);
+
         border-top: 1px solid #eee;
         margin-bottom: 0 !important;
         transform: translateZ(0);
@@ -225,9 +239,9 @@ function CapaWeeklyUpload() {
       <style>{stickyStyles}</style>
       {showStoreBadge && selectedStoreObj && (
         <div style={{
-          position: 'fixed', top: '12px', left: '50%', transform: 'translateX(-50%) translateZ(0)',
+          position: 'fixed', top: '12px', right: `${badgeRight}px`,
           zIndex: 900, display: 'flex', alignItems: 'center', gap: '0.4rem',
-          maxWidth: '42vw', padding: '0.4rem 0.85rem', borderRadius: '999px',
+          maxWidth: '46vw', padding: '0.4rem 0.85rem', borderRadius: '999px',
           backgroundColor: 'white', boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
           border: '1px solid #e6e6e6'
         }}>

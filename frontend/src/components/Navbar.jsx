@@ -237,6 +237,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
           </div>
         )}
         <button
+          id="profile-btn"
           onClick={toggleProfile}
           style={{
             display: 'flex',
