@@ -104,6 +104,45 @@ export const capaDatabaseRepository = {
     return result.affectedRows > 0;
   },
 
+  async findCapaReport(week) {
+    const [rows] = await pool.query(
+      `SELECT cs.capa_stores_id, cs.store_code, st.store_name, st.city,
+        TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
+        b.brand_name, COALESCE(SUM(cd.qty_sales), 0) AS qty
+      FROM capa_stores cs
+      LEFT JOIN stores st ON cs.store_code = st.store_code
+      LEFT JOIN user_profile up ON cs.user_id = up.user_id
+      LEFT JOIN capa_database cd ON cd.capa_stores_id = cs.capa_stores_id AND cd.week = ?
+      LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
+      LEFT JOIN brand b ON bm.brand_id = b.brand_id
+      WHERE cs.status = 'Activo'
+      GROUP BY cs.capa_stores_id, cs.store_code, st.store_name, st.city, user_name, b.brand_name
+      ORDER BY st.city, st.store_name`,
+      [week],
+    );
+    const byStore = new Map();
+    rows.forEach((row) => {
+      const id = row.capa_stores_id;
+      if (!byStore.has(id)) {
+        byStore.set(id, {
+          capaStoresId: id,
+          storeCode: row.store_code,
+          storeName: row.store_name,
+          city: row.city || 'Sin ciudad',
+          userName: row.user_name,
+          brands: {},
+          total: 0,
+        });
+      }
+      const entry = byStore.get(id);
+      if (row.brand_name) {
+        entry.brands[row.brand_name] = (entry.brands[row.brand_name] || 0) + Number(row.qty);
+        entry.total += Number(row.qty);
+      }
+    });
+    return [...byStore.values()].map((entry) => ({ ...entry, hasData: Object.keys(entry.brands).length > 0 }));
+  },
+
   async findAll() {
     const [rows] = await pool.query(`${SELECT_JOIN} ORDER BY cd.date DESC, cd.capa_database_id DESC`);
     return rows.map(toCapaDatabase);

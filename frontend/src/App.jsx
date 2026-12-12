@@ -23,6 +23,7 @@ import BrandModelList from './components/BrandModelList';
 import CapaStoreList from './components/CapaStoreList';
 import CapaDetail from './components/CapaDetail';
 import CapaWeeklyUpload from './components/CapaWeeklyUpload';
+import CapaReport from './components/CapaReport';
 import BundleForm from './components/BundleForm';
 import BundleList from './components/BundleList';
 import InventoryStatus from './components/InventoryStatus';
@@ -725,6 +726,17 @@ function AppContent() {
             <BrandModelList />
           </div>
         ) : currentView === 'brandModels' && user.levelUser !== 'Office Manager' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'capaReport' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <CapaReport />
+          </div>
+        ) : currentView === 'capaReport' && user.levelUser !== 'Office Manager' ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>

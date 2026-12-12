@@ -29,6 +29,12 @@ export const capaDatabaseController = {
     res.json(await capaDatabaseRepository.findStoreIdsWithWeeklyEntries(req.user.userId, week));
   },
 
+  async getCapaReport(req, res) {
+    const week = Number(req.query.week);
+    if (!week || week < 1 || week > 53) throw new HttpError(400, 'Semana inválida');
+    res.json(await capaDatabaseRepository.findCapaReport(week));
+  },
+
   async update(req, res) {
     const record = await capaDatabaseRepository.update(req.params.capa_database_id, req.body);
     if (!record) throw new HttpError(404, 'Registro no encontrado');
