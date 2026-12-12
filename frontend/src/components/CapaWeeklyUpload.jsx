@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { capaStoreService, capaDatabaseService, brandService, brandModelService } from '../services/api';
+import { capaStoreService, capaDatabaseService, brandService, brandModelService, API_BASE } from '../services/api';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -26,6 +26,14 @@ const fmtDateISO = (d) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
+const LEVEL_ORDER = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
+const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno'];
+
+const logoSrc = (logo) => {
+  if (!logo) return null;
+  return logo.startsWith('http') ? logo : `${API_BASE}/${logo}`;
+};
+
 const CheckIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
     <polyline points="20 6 9 17 4 12"/>
@@ -46,6 +54,7 @@ function CapaWeeklyUpload() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [collapsedBrands, setCollapsedBrands] = useState(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -124,6 +133,15 @@ function CapaWeeklyUpload() {
     }
   };
 
+  const toggleBrand = (brandId) => {
+    setCollapsedBrands(prev => {
+      const next = new Set(prev);
+      if (next.has(brandId)) next.delete(brandId);
+      else next.add(brandId);
+      return next;
+    });
+  };
+
   // Agrupar modelos activos por marca
   const brandSections = useMemo(() => {
     const byBrand = new Map();
@@ -131,8 +149,13 @@ function CapaWeeklyUpload() {
       if (!byBrand.has(m.brandId)) byBrand.set(m.brandId, []);
       byBrand.get(m.brandId).push(m);
     });
+    const brandIndex = (name) => {
+      const i = BRAND_ORDER.findIndex(bn => bn.toLowerCase() === (name || '').toLowerCase());
+      return i === -1 ? BRAND_ORDER.length : i;
+    };
     return brands
       .filter(b => byBrand.has(b.brandId))
+      .sort((a, z) => brandIndex(a.brandName) - brandIndex(z.brandName) || (a.brandName || '').localeCompare(z.brandName || ''))
       .map(b => ({
         brand: b,
         models: byBrand.get(b.brandId).sort((a, z) => (a.brandModelName || '').localeCompare(z.brandModelName || '')),
@@ -193,18 +216,50 @@ function CapaWeeklyUpload() {
           <>
             {brandSections.map(({ brand, models }) => (
               <div key={brand.brandId} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem', borderBottom: '2px solid #f0f0f0', paddingBottom: '0.75rem' }}>
+                <div
+                  onClick={() => toggleBrand(brand.brandId)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: collapsedBrands.has(brand.brandId) ? 0 : '1rem', borderBottom: collapsedBrands.has(brand.brandId) ? 'none' : '2px solid #f0f0f0', paddingBottom: collapsedBrands.has(brand.brandId) ? 0 : '0.75rem', cursor: 'pointer', userSelect: 'none' }}
+                  title={collapsedBrands.has(brand.brandId) ? 'Expandir' : 'Contraer'}
+                >
                   {brand.logo && (
                     <img
-                      src={brand.logo.startsWith('http') ? brand.logo : brand.logo}
+                      src={logoSrc(brand.logo)}
                       alt={brand.brandName}
                       style={{ height: '24px', maxWidth: '70px', objectFit: 'contain' }}
                     />
                   )}
-                  <h3 style={{ margin: 0, color: '#1a2340', fontSize: '1.05rem' }}>{brand.brandName}</h3>
+                  {!brand.logo && <h3 style={{ margin: 0, color: '#1a2340', fontSize: '1.05rem' }}>{brand.brandName}</h3>}
+                  <span style={{
+                    marginLeft: 'auto', padding: '0.25rem 0.8rem', borderRadius: '999px',
+                    backgroundColor: '#2d3f6e', color: 'white', fontSize: '0.9rem', fontWeight: 700
+                  }}>
+                    {models.reduce((sum, m) => sum + (quantities[Number(m.brandModelId)] || 0), 0)}
+                  </span>
+                  <svg
+                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                    style={{ transform: collapsedBrands.has(brand.brandId) ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.2s', flexShrink: 0 }}
+                  >
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
-                  {models.map(m => {
+                {!collapsedBrands.has(brand.brandId) && (() => {
+                  const byLevel = new Map();
+                  models.forEach(m => {
+                    const lv = m.level || 'General';
+                    if (!byLevel.has(lv)) byLevel.set(lv, []);
+                    byLevel.get(lv).push(m);
+                  });
+                  const orderedLevels = [
+                    ...LEVEL_ORDER.filter(lv => byLevel.has(lv)),
+                    ...[...byLevel.keys()].filter(lv => !LEVEL_ORDER.includes(lv)),
+                  ];
+                  return orderedLevels.map(lv => (
+                    <div key={lv} style={{ marginBottom: '0.9rem' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#5470c6', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
+                        {lv}
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                  {byLevel.get(lv).map(m => {
                     const id = Number(m.brandModelId);
                     const qty = quantities[id] || 0;
                     return (
@@ -215,7 +270,6 @@ function CapaWeeklyUpload() {
                       }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.brandModelName}</div>
-                          {m.level && <div style={{ fontSize: '0.72rem', color: '#999' }}>{m.level}</div>}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
                           <input
@@ -264,7 +318,10 @@ function CapaWeeklyUpload() {
                       </div>
                     );
                   })}
-                </div>
+                      </div>
+                    </div>
+                  ));
+                })()}
               </div>
             ))}
 
