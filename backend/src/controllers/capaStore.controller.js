@@ -6,6 +6,10 @@ export const capaStoreController = {
     res.json(await capaStoreRepository.findAll());
   },
 
+  async getMine(req, res) {
+    res.json(await capaStoreRepository.findByUserId(req.user.userId ?? req.user.user_id));
+  },
+
   async create(req, res) {
     const capaStore = await capaStoreRepository.create(req.body);
     res.status(201).json(capaStore);

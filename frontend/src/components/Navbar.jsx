@@ -78,6 +78,10 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     return (first + last).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U';
   };
 
+  const normalizedName = (`${user?.firstName || ''} ${user?.lastName || ''}`)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const isDamaris = normalizedName.includes('damaris') && normalizedName.includes('vasquez');
+
   const iconProps = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
 
   const menuItems = [
@@ -101,6 +105,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'brands', label: 'Marcas', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
     { view: 'brandModels', label: 'Modelos por Marca', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },
     { view: 'capaStores', label: 'Tiendas de CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><circle cx="12" cy="13" r="2"/></svg> },
+    { view: 'capaWeeklyUpload', label: 'Subir CAPA Semanal', show: isDamaris, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
     { view: 'capaDetail', label: 'Detalle de CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> },
     { view: 'receiveBundles', label: 'Recibir Bandeos', show: canAccessReceive, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> },
     { view: 'salesUpload', label: 'Subir Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },

@@ -178,10 +178,14 @@ export const brandModelService = {
 
 export const capaDatabaseService = {
   getCapaDatabase: () => api.get('/capa-database'),
+  getWeeklyEntries: (capaStoresId, week) => api.get('/capa-database/weekly', { params: { capa_stores_id: capaStoresId, week } }),
+  getWeeklySummary: (week) => api.get('/capa-database/weekly-summary', { params: { week } }),
+  saveWeekly: (data) => api.post('/capa-database/weekly', data),
 };
 
 export const capaStoreService = {
   getCapaStores: () => api.get('/capa-stores'),
+  getMyCapaStores: () => api.get('/capa-stores/mine'),
   createCapaStore: (data) => api.post('/capa-stores', data),
   updateCapaStore: (id, data) => api.patch(`/capa-stores/${id}`, data),
   deleteCapaStore: (id) => api.delete(`/capa-stores/${id}`),

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { smartphoneService, smartphoneModelService, distributorService } from '../services/api';
 
 function SmartphoneForm({ smartphone, onSave, onCancel }) {
@@ -12,9 +12,22 @@ function SmartphoneForm({ smartphone, onSave, onCancel }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [modelSearch, setModelSearch] = useState('');
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const modelDropdownRef = useRef(null);
 
   useEffect(() => {
     loadRelatedData();
+  }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target)) {
+        setShowModelDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
   useEffect(() => {
@@ -44,6 +57,16 @@ function SmartphoneForm({ smartphone, onSave, onCancel }) {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
+
+  const modelLabel = (m) => `${m.modelName || ''}${m.skuName ? ` — ${m.skuName}` : ''}`;
+  const sortedModels = [...models].sort((a, b) =>
+    (a.modelName || '').localeCompare(b.modelName || '') || (a.skuName || '').localeCompare(b.skuName || '')
+  );
+  const filteredModels = sortedModels.filter(m =>
+    modelLabel(m).toLowerCase().includes(modelSearch.toLowerCase()) ||
+    String(m.productId || '').toLowerCase().includes(modelSearch.toLowerCase())
+  );
+  const selectedModel = models.find(m => String(m.smartphoneModelId) === String(formData.smartphone_model_id));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -97,23 +120,71 @@ function SmartphoneForm({ smartphone, onSave, onCancel }) {
           <label htmlFor="smartphone_model_id" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
             Modelo de Smartphone: *
           </label>
-          <select
-            id="smartphone_model_id"
-            name="smartphone_model_id"
-            value={formData.smartphone_model_id}
-            onChange={handleChange}
-            required
-            style={{ width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
-          >
-            <option value="">Selecciona un modelo</option>
-            {[...models].sort((a, b) =>
-              (a.modelName || '').localeCompare(b.modelName || '') || (a.skuName || '').localeCompare(b.skuName || '')
-            ).map(m => (
-              <option key={m.smartphoneModelId} value={m.smartphoneModelId}>
-                {m.modelName}{m.skuName ? ` — ${m.skuName}` : ''}
-              </option>
-            ))}
-          </select>
+          <div style={{ position: 'relative' }} ref={modelDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setShowModelDropdown(v => !v)}
+              style={{
+                width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px',
+                fontSize: '0.95rem', backgroundColor: '#f8f9fa', colorScheme: 'light', outline: 'none', boxSizing: 'border-box',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left',
+                color: selectedModel ? '#333' : '#888'
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {selectedModel ? modelLabel(selectedModel) : 'Selecciona un modelo'}
+              </span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            {showModelDropdown && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+                backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.15)', marginTop: '0.25rem', overflow: 'hidden'
+              }}>
+                <div style={{ padding: '0.5rem', borderBottom: '1px solid #f0f0f0' }}>
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Buscar modelo o Product ID..."
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                    style={{
+                      width: '100%', padding: '0.45rem 0.7rem', border: '1px solid #e0e0e0', borderRadius: '8px',
+                      fontSize: '0.85rem', backgroundColor: '#f8f9fa', color: '#333', outline: 'none', boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+                <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                  {filteredModels.length === 0 && (
+                    <div style={{ padding: '0.75rem 1rem', color: '#888', fontSize: '0.85rem' }}>Sin resultados</div>
+                  )}
+                  {filteredModels.map(m => (
+                    <button
+                      key={m.smartphoneModelId}
+                      type="button"
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, smartphone_model_id: m.smartphoneModelId }));
+                        setShowModelDropdown(false);
+                        setModelSearch('');
+                      }}
+                      style={{
+                        width: '100%', padding: '0.55rem 1rem', border: 'none', borderBottom: '1px solid #f5f5f5',
+                        backgroundColor: String(formData.smartphone_model_id) === String(m.smartphoneModelId) ? '#e3ecfd' : 'transparent',
+                        cursor: 'pointer', textAlign: 'left', fontSize: '0.875rem', color: '#333'
+                      }}
+                    >
+                      {modelLabel(m)}
+                      <span style={{ display: 'block', fontSize: '0.75rem', color: '#888' }}>Product ID: {m.productId}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!formData.smartphone_model_id && <input type="text" required style={{ position: 'absolute', opacity: 0, height: 0, pointerEvents: 'none' }} tabIndex={-1} value="" onChange={() => {}} />}
+          </div>
         </div>
 
         <div style={{ marginBottom: '1.5rem' }}>

@@ -22,6 +22,7 @@ import BrandList from './components/BrandList';
 import BrandModelList from './components/BrandModelList';
 import CapaStoreList from './components/CapaStoreList';
 import CapaDetail from './components/CapaDetail';
+import CapaWeeklyUpload from './components/CapaWeeklyUpload';
 import BundleForm from './components/BundleForm';
 import BundleList from './components/BundleList';
 import InventoryStatus from './components/InventoryStatus';
@@ -435,6 +436,9 @@ function AppContent() {
 
   const isInspector = user.levelUser === 'Inspector';
   const canAccessManagement = user.levelUser === 'Office Manager' || user.levelUser === 'admin' || isInspector;
+  const normalizedUserName = (`${user.firstName || ''} ${user.lastName || ''}`)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const isDamarisUser = normalizedUserName.includes('damaris') && normalizedUserName.includes('vasquez');
   const canAccessBundles = canAccessManagement || user.levelUser === 'City Manager';
   const canAccessDelivery = user.levelUser?.toLowerCase() === 'field force';
 
@@ -724,6 +728,17 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'capaWeeklyUpload' && isDamarisUser ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <CapaWeeklyUpload />
+          </div>
+        ) : currentView === 'capaWeeklyUpload' && !isDamarisUser ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página.</p>
           </div>
         ) : null}
 

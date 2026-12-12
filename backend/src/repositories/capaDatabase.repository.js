@@ -26,6 +26,62 @@ const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stor
   LEFT JOIN stores st ON cs.store_code = st.store_code`;
 
 export const capaDatabaseRepository = {
+  async findWeeklyEntries(capaStoresId, week) {
+    const [rows] = await pool.query(
+      'SELECT brand_model_id, qty_sales FROM capa_database WHERE capa_stores_id = ? AND week = ?',
+      [capaStoresId, week],
+    );
+    return rows.map((row) => ({ brandModelId: row.brand_model_id, qtySales: row.qty_sales }));
+  },
+
+  async findStoreIdsWithWeeklyEntries(userId, week) {
+    const [rows] = await pool.query(
+      `SELECT DISTINCT cd.capa_stores_id AS capaStoresId
+       FROM capa_database cd
+       JOIN capa_stores cs ON cd.capa_stores_id = cs.capa_stores_id
+       WHERE cs.user_id = ? AND cd.week = ?`,
+      [userId, week],
+    );
+    return rows.map((row) => row.capaStoresId);
+  },
+
+  async saveWeeklyEntries(capaStoresId, week, date, entries) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [existing] = await connection.query(
+        'SELECT capa_database_id, brand_model_id FROM capa_database WHERE capa_stores_id = ? AND week = ? FOR UPDATE',
+        [capaStoresId, week],
+      );
+      const existingByModel = new Map(existing.map((row) => [Number(row.brand_model_id), row.capa_database_id]));
+      const [[{ nextId }]] = await connection.query(
+        'SELECT COALESCE(MAX(capa_database_id), 0) + 1 AS nextId FROM capa_database FOR UPDATE',
+      );
+      let idCounter = Number(nextId);
+      for (const entry of entries) {
+        const existingId = existingByModel.get(Number(entry.brand_model_id));
+        if (existingId) {
+          await connection.query(
+            'UPDATE capa_database SET qty_sales = ?, date = ? WHERE capa_database_id = ?',
+            [entry.qty_sales, date, existingId],
+          );
+        } else {
+          await connection.query(
+            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week) VALUES (?, ?, ?, ?, ?, ?)',
+            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week],
+          );
+          idCounter += 1;
+        }
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
   async findAll() {
     const [rows] = await pool.query(`${SELECT_JOIN} ORDER BY cd.date DESC, cd.capa_database_id DESC`);
     return rows.map(toCapaDatabase);

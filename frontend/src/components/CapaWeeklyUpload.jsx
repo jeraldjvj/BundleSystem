@@ -1,0 +1,294 @@
+import { useState, useEffect, useMemo } from 'react';
+import { capaStoreService, capaDatabaseService, brandService, brandModelService } from '../services/api';
+
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+// Calcula la semana ISO anterior (lunes a domingo)
+function getPreviousWeekInfo() {
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+  const d = new Date(Date.UTC(target.getFullYear(), target.getMonth(), target.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  const monday = new Date(target);
+  const dow = monday.getDay() || 7;
+  monday.setDate(monday.getDate() - (dow - 1));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return { week, monday, sunday };
+}
+
+const fmtDay = (d) => `${d.getDate()} ${MESES[d.getMonth()]}`;
+const fmtDateISO = (d) => {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+const CheckIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+);
+
+function CapaWeeklyUpload() {
+  const weekInfo = useMemo(getPreviousWeekInfo, []);
+  const [stores, setStores] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [brandModels, setBrandModels] = useState([]);
+  const [savedStoreIds, setSavedStoreIds] = useState(new Set());
+  const [selectedStoreId, setSelectedStoreId] = useState('');
+  const [quantities, setQuantities] = useState({});
+  const [savedQuantities, setSavedQuantities] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loadingEntries, setLoadingEntries] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [storesRes, brandsRes, modelsRes, summaryRes] = await Promise.all([
+          capaStoreService.getMyCapaStores(),
+          brandService.getBrands(),
+          brandModelService.getBrandModels(),
+          capaDatabaseService.getWeeklySummary(weekInfo.week),
+        ]);
+        setStores(storesRes.data);
+        setBrands(brandsRes.data);
+        setBrandModels(modelsRes.data.filter(m => m.status === 'Activo'));
+        setSavedStoreIds(new Set(summaryRes.data.map(Number)));
+      } catch (err) {
+        setError('Error al cargar los datos: ' + (err.response?.data?.error || err.message));
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [weekInfo.week]);
+
+  const selectStore = async (storeId) => {
+    setSelectedStoreId(storeId);
+    setSuccess('');
+    setError('');
+    setLoadingEntries(true);
+    try {
+      const res = await capaDatabaseService.getWeeklyEntries(storeId, weekInfo.week);
+      const qtys = {};
+      res.data.forEach(e => { qtys[Number(e.brandModelId)] = e.qtySales; });
+      setQuantities(qtys);
+      setSavedQuantities(qtys);
+    } catch (err) {
+      setError('Error al cargar los registros de la tienda: ' + (err.response?.data?.error || err.message));
+      setQuantities({});
+      setSavedQuantities({});
+    } finally {
+      setLoadingEntries(false);
+    }
+  };
+
+  const setQty = (modelId, value) => {
+    const n = Math.max(0, parseInt(value, 10) || 0);
+    setQuantities(prev => ({ ...prev, [modelId]: n }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError('');
+    setSuccess('');
+    try {
+      // Se envían los modelos con cantidad > 0 y también los que tenían
+      // registro previo (para poder actualizarlos a 0 si se borraron)
+      const entries = brandModels
+        .map(m => Number(m.brandModelId))
+        .filter(id => (quantities[id] || 0) > 0 || (savedQuantities[id] || 0) > 0)
+        .map(id => ({ brand_model_id: id, qty_sales: quantities[id] || 0 }));
+      await capaDatabaseService.saveWeekly({
+        capa_stores_id: Number(selectedStoreId),
+        week: weekInfo.week,
+        date: fmtDateISO(weekInfo.monday),
+        entries,
+      });
+      setSavedQuantities({ ...quantities });
+      if (entries.some(e => e.qty_sales > 0)) {
+        setSavedStoreIds(prev => new Set([...prev, Number(selectedStoreId)]));
+      }
+      setSuccess('Registros guardados correctamente');
+    } catch (err) {
+      setError('Error al guardar: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Agrupar modelos activos por marca
+  const brandSections = useMemo(() => {
+    const byBrand = new Map();
+    brandModels.forEach(m => {
+      if (!byBrand.has(m.brandId)) byBrand.set(m.brandId, []);
+      byBrand.get(m.brandId).push(m);
+    });
+    return brands
+      .filter(b => byBrand.has(b.brandId))
+      .map(b => ({
+        brand: b,
+        models: byBrand.get(b.brandId).sort((a, z) => (a.brandModelName || '').localeCompare(z.brandModelName || '')),
+      }));
+  }, [brands, brandModels]);
+
+  if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
+
+  return (
+    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '900px' }}>
+      <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
+        <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Subir CAPA Semanal</h2>
+        <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
+          Semana a llenar: <strong>W{weekInfo.week}</strong> ({fmtDay(weekInfo.monday)} - {fmtDay(weekInfo.sunday)})
+        </p>
+      </div>
+
+      {error && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem' }}>{error}</div>}
+      {success && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '10px', fontSize: '0.875rem' }}>{success}</div>}
+
+      {/* Selección de tienda */}
+      <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
+        <h3 style={{ margin: '0 0 0.75rem', color: '#1a2340', fontSize: '1rem' }}>Selecciona la tienda</h3>
+        {stores.length === 0 ? (
+          <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>No tienes tiendas CAPA asignadas.</p>
+        ) : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+            {stores.map(st => {
+              const selected = String(selectedStoreId) === String(st.capaStoresId);
+              const hasRecords = savedStoreIds.has(Number(st.capaStoresId));
+              return (
+                <button
+                  key={st.capaStoresId}
+                  type="button"
+                  onClick={() => selectStore(st.capaStoresId)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                    padding: '0.6rem 0.9rem', borderRadius: '10px', cursor: 'pointer',
+                    border: selected ? '2px solid #5470c6' : '1px solid #e0e0e0',
+                    backgroundColor: selected ? '#eef2fb' : '#f8f9fa',
+                    color: '#333', fontSize: '0.875rem', fontWeight: selected ? 700 : 500
+                  }}
+                >
+                  {hasRecords && <CheckIcon />}
+                  {st.storeName || st.storeCode}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Formulario por marcas */}
+      {selectedStoreId && (
+        loadingEntries ? (
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando registros...</div>
+        ) : (
+          <>
+            {brandSections.map(({ brand, models }) => (
+              <div key={brand.brandId} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem', borderBottom: '2px solid #f0f0f0', paddingBottom: '0.75rem' }}>
+                  {brand.logo && (
+                    <img
+                      src={brand.logo.startsWith('http') ? brand.logo : brand.logo}
+                      alt={brand.brandName}
+                      style={{ height: '24px', maxWidth: '70px', objectFit: 'contain' }}
+                    />
+                  )}
+                  <h3 style={{ margin: 0, color: '#1a2340', fontSize: '1.05rem' }}>{brand.brandName}</h3>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                  {models.map(m => {
+                    const id = Number(m.brandModelId);
+                    const qty = quantities[id] || 0;
+                    return (
+                      <div key={id} style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem',
+                        padding: '0.6rem 0.8rem', borderRadius: '10px', border: '1px solid #eee',
+                        backgroundColor: qty > 0 ? '#f0f6ff' : '#fafafa'
+                      }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.brandModelName}</div>
+                          {m.level && <div style={{ fontSize: '0.72rem', color: '#999' }}>{m.level}</div>}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={qty === 0 ? '' : String(qty)}
+                            placeholder="0"
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '');
+                              setQty(id, clean);
+                            }}
+                            style={{
+                              width: '56px', padding: '0.45rem 0.3rem', textAlign: 'center',
+                              border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.95rem',
+                              backgroundColor: 'white', color: '#333', outline: 'none', boxSizing: 'border-box'
+                            }}
+                          />
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setQty(id, qty + 1)}
+                              title="Aumentar"
+                              style={{
+                                width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white', cursor: 'pointer', color: '#555', padding: 0
+                              }}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setQty(id, qty - 1)}
+                              title="Disminuir"
+                              disabled={qty === 0}
+                              style={{
+                                width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white', cursor: qty === 0 ? 'not-allowed' : 'pointer', color: '#555', padding: 0,
+                                opacity: qty === 0 ? 0.4 : 1
+                              }}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2rem' }}>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                  padding: '0.75rem 2rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)',
+                  color: 'white', border: 'none', borderRadius: '10px', cursor: saving ? 'not-allowed' : 'pointer',
+                  fontSize: '0.95rem', fontWeight: 700, boxShadow: '0 4px 14px rgba(84,112,198,0.3)'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                {saving ? 'Guardando...' : 'Guardar'}
+              </button>
+            </div>
+          </>
+        )
+      )}
+    </div>
+  );
+}
+
+export default CapaWeeklyUpload;

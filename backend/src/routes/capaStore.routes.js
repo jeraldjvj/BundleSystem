@@ -8,6 +8,7 @@ import { capaStoreIdSchema, createCapaStoreSchema, updateCapaStoreSchema } from 
 const router = Router();
 
 router.get('/', asyncHandler(capaStoreController.getAll));
+router.get('/mine', asyncHandler(capaStoreController.getMine));
 router.post('/', requireRole('Office Manager'), validate(createCapaStoreSchema), asyncHandler(capaStoreController.create));
 router.patch('/:capa_stores_id', requireRole('Office Manager'), validate(capaStoreIdSchema, 'params'), validate(updateCapaStoreSchema), asyncHandler(capaStoreController.update));
 router.delete('/:capa_stores_id', requireRole('Office Manager'), validate(capaStoreIdSchema, 'params'), asyncHandler(capaStoreController.remove));

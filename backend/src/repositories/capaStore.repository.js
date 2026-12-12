@@ -25,6 +25,11 @@ export const capaStoreRepository = {
     return rows.map(toCapaStore);
   },
 
+  async findByUserId(userId) {
+    const [rows] = await pool.query(`${SELECT_JOIN} WHERE cs.user_id = ? AND cs.status = 'Activo' ORDER BY st.store_name`, [userId]);
+    return rows.map(toCapaStore);
+  },
+
   async findById(capaStoresId) {
     const [rows] = await pool.query(`${SELECT_JOIN} WHERE cs.capa_stores_id = ?`, [capaStoresId]);
     return rows.length ? toCapaStore(rows[0]) : null;
