@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { capaStoreService, capaDatabaseService, brandService, brandModelService, API_BASE } from '../services/api';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -63,6 +63,8 @@ function CapaWeeklyUpload() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [collapsedBrands, setCollapsedBrands] = useState(new Set());
+  const [showStoreBadge, setShowStoreBadge] = useState(false);
+  const brandsStartRef = useRef(null);
 
   useEffect(() => {
     const load = async () => {
@@ -86,6 +88,16 @@ function CapaWeeklyUpload() {
     };
     load();
   }, [weekInfo.week]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (!brandsStartRef.current) return;
+      const rect = brandsStartRef.current.getBoundingClientRect();
+      setShowStoreBadge(rect.top <= 90);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const selectStore = async (storeId) => {
     setSelectedStoreId(storeId);
@@ -141,6 +153,7 @@ function CapaWeeklyUpload() {
     }
   };
 
+  const selectedStoreObj = stores.find(st => String(st.capaStoresId) === String(selectedStoreId));
   const grandTotal = Object.values(quantities).reduce((sum, q) => sum + (parseInt(q, 10) || 0), 0);
 
   const toggleBrand = (brandId) => {
@@ -195,6 +208,10 @@ function CapaWeeklyUpload() {
         box-shadow: 0 -4px 16px rgba(0,0,0,0.15);
         border-top: 1px solid #eee;
         margin-bottom: 0 !important;
+        transform: translateZ(0);
+        -webkit-transform: translateZ(0);
+        backface-visibility: hidden;
+        will-change: transform;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -206,6 +223,20 @@ function CapaWeeklyUpload() {
   return (
     <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '900px', paddingBottom: '5.5rem' }}>
       <style>{stickyStyles}</style>
+      {showStoreBadge && selectedStoreObj && (
+        <div style={{
+          position: 'fixed', top: '12px', left: '50%', transform: 'translateX(-50%) translateZ(0)',
+          zIndex: 900, display: 'flex', alignItems: 'center', gap: '0.4rem',
+          maxWidth: '42vw', padding: '0.4rem 0.85rem', borderRadius: '999px',
+          backgroundColor: 'white', boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
+          border: '1px solid #e6e6e6'
+        }}>
+          {savedStoreIds.has(Number(selectedStoreObj.capaStoresId)) && <CheckIcon />}
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1a2340', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {selectedStoreObj.storeName || selectedStoreObj.storeCode}
+          </span>
+        </div>
+      )}
       <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
         <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Subir CAPA Semanal</h2>
         <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
@@ -254,6 +285,7 @@ function CapaWeeklyUpload() {
           <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando registros...</div>
         ) : (
           <>
+            <div ref={brandsStartRef} style={{ height: 0 }} />
             {brandSections.map(({ brand, models }) => (
               <div key={brand.brandId} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', marginBottom: '1.25rem' }}>
                 <div
