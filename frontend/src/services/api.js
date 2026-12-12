@@ -159,6 +159,11 @@ export const saleService = {
 
 export const brandService = {
   getBrands: () => api.get('/brands'),
+  uploadLogo: (file) => {
+    const formData = new FormData();
+    formData.append('logo', file);
+    return api.post('/brands/upload-logo', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
   createBrand: (data) => api.post('/brands', data),
   updateBrand: (id, data) => api.patch(`/brands/${id}`, data),
   deleteBrand: (id) => api.delete(`/brands/${id}`),
