@@ -196,9 +196,6 @@ function CapaDetail() {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ROWS_PER_PAGE));
-  const page = Math.min(currentPage, totalPages);
-  const startIdx = (page - 1) * ROWS_PER_PAGE;
   const FILTER_COLS = [
     { key: 'usuario', label: 'Usuario', value: r => r.userName },
     { key: 'tienda', label: 'Tienda', value: r => `${r.storeName || ''} ${r.storeCode || ''}` },
@@ -217,6 +214,9 @@ function CapaDetail() {
     })
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ROWS_PER_PAGE));
+  const page = Math.min(currentPage, totalPages);
+  const startIdx = (page - 1) * ROWS_PER_PAGE;
   const pageRows = filteredRecords.slice(startIdx, startIdx + ROWS_PER_PAGE);
 
   const filterInputStyle = { width: '100%', marginTop: '0.5rem', padding: '0.35rem 0.6rem', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'normal', boxSizing: 'border-box', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none' };
