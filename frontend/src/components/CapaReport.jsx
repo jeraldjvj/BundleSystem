@@ -691,7 +691,7 @@ function CapaReport() {
                 <thead>
                   <tr style={{ backgroundColor: '#f4f6fb' }}>
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
-                      Tienda
+                      {wowCities[city] ? 'Semana' : 'Tienda'}
                     </th>
                     {columns.map(key => {
                       const meta = brandMeta[key];
@@ -713,7 +713,7 @@ function CapaReport() {
                   </tr>
                 </thead>
                 <tbody>
-                  {stores.map((st, idx) => (
+                  {!wowCities[city] && stores.map((st, idx) => (
                     <tr key={st.capaStoresId} style={{
                       backgroundColor: st.hasData ? '#f6fffa' : 'transparent',
                       borderTop: idx === 0 ? '1px solid #e8ecf5' : 'none'
