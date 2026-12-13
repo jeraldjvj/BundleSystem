@@ -22,12 +22,14 @@ const toCapaDatabase = (row) => ({
   qtySales: row.qty_sales,
   date: row.date,
   week: row.week,
+  year: row.year,
+  city: row.city,
 });
 
-const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stores_id, cd.qty_sales, cd.date, cd.week,
+const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stores_id, cd.qty_sales, cd.date, cd.week, cd.year,
     bm.brand_model_name, b.brand_name,
     TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
-    st.store_name, st.store_code
+    st.store_name, st.store_code, st.city
   FROM capa_database cd
   LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
   LEFT JOIN brand b ON bm.brand_id = b.brand_id
