@@ -82,7 +82,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
   // Progreso CAPA: si todas las tiendas asignadas ya tienen registros
   // en la semana actual de llenado, el boton vuelve a su color normal
   const [capaCompleted, setCapaCompleted] = useState(false);
-  const [collapsedSections, setCollapsedSections] = useState(new Set());
+  const [collapsedSections, setCollapsedSections] = useState(new Set(['CAPA', 'SMARTPHONES']));
   const toggleSection = (sec) => {
     setCollapsedSections(prev => {
       const next = new Set(prev);
@@ -125,12 +125,12 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'bundleModels', label: 'Modelos de Bandeo', show: canAccessManagement, icon: <svg {...iconProps}><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> },
     { view: 'inventory', label: 'Inventario', show: canAccessDelivery, icon: <svg {...iconProps}><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/><path d="M7.5 4.7l9 5.2"/></svg> },
     { view: 'bundles', label: 'Bandeos', show: canAccessBundles, icon: <svg {...iconProps}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> },
-    { view: 'smartphoneModels', label: 'Modelos de Smartphone', show: canAccessManagement, icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/><line x1="9" y1="6" x2="15" y2="6"/></svg> },
-    { view: 'smartphones', label: 'Smartphones', show: canAccessManagement, icon: <svg {...iconProps}><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg> },
+    { view: 'smartphoneModels', label: 'Modelos de Smartphone', section: 'SMARTPHONES', show: canAccessManagement, icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/><line x1="9" y1="6" x2="15" y2="6"/></svg> },
+    { view: 'smartphones', label: 'Smartphones', section: 'SMARTPHONES', show: canAccessManagement, icon: <svg {...iconProps}><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg> },
+    { view: 'distributors', label: 'Distribuidores', section: 'SMARTPHONES', show: canAccessManagement, icon: <svg {...iconProps}><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg> },
     { view: 'bundleDelivery', label: 'Entrega de Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg> },
     { view: 'shareBundles', label: 'Compartir Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg> },
 
-    { view: 'distributors', label: 'Distribuidores', show: canAccessManagement, icon: <svg {...iconProps}><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg> },
     { view: 'brands', label: 'Marcas', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
     { view: 'brandModels', label: 'Modelos por Marca', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },
     { view: 'capaStores', label: 'Tiendas de CAPA', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><circle cx="12" cy="13" r="2"/></svg> },
@@ -688,7 +688,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
               const highlight = item.highlight && !active;
               const showHeader = item.section && item.section !== lastSection;
               lastSection = item.section || null;
-              const collapsible = item.section === 'CAPA';
+              const collapsible = item.section === 'CAPA' || item.section === 'SMARTPHONES';
               const collapsed = collapsible && collapsedSections.has(item.section);
               return (
                 <div key={item.view}>
