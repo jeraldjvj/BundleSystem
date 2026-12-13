@@ -656,6 +656,13 @@ function CapaReport() {
             }}>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{city}</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.85rem' }}>
+                <span style={{ opacity: 0.85 }}>{completed}/{total} completadas</span>
+                <span style={{
+                  padding: '0.2rem 0.7rem', borderRadius: '999px', fontWeight: 700, fontSize: '0.8rem',
+                  backgroundColor: pct === 100 ? '#16a34a' : pct >= 50 ? '#e8a020' : '#dc3545', color: 'white'
+                }}>
+                  {pct}%
+                </span>
                 <button
                   onClick={() => toggleWowCity(city)}
                   style={{
@@ -682,13 +689,6 @@ function CapaReport() {
                     </button>
                   ))}
                 </div>
-                <span style={{ opacity: 0.85 }}>{completed}/{total} completadas</span>
-                <span style={{
-                  padding: '0.2rem 0.7rem', borderRadius: '999px', fontWeight: 700, fontSize: '0.8rem',
-                  backgroundColor: pct === 100 ? '#16a34a' : pct >= 50 ? '#e8a020' : '#dc3545', color: 'white'
-                }}>
-                  {pct}%
-                </span>
               </div>
             </div>
 
