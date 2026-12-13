@@ -106,6 +106,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
 
   const menuItems = [
     { view: 'reports', label: 'Reportes', show: canAccessReports, icon: <svg {...iconProps}><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg> },
+    { view: 'capaReport', label: 'Reporte de CAPA', show: ['Office Manager', 'City Manager'].includes(user?.levelUser), icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
     { view: 'saleDetail', label: 'Detalle de Ventas', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg> },
     { view: 'deliveryDetail', label: 'Detalle de Entrega', show: canAccessBundles, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
     { view: 'eventualStatus', label: 'Estatus de Eventual', show: canAccessBundles, icon: <svg {...iconProps}><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg> },
@@ -122,7 +123,6 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'shareBundles', label: 'Compartir Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg> },
 
     { view: 'distributors', label: 'Distribuidores', show: canAccessManagement, icon: <svg {...iconProps}><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg> },
-    { view: 'capaReport', label: 'Reporte de CAPA', show: ['Office Manager', 'City Manager'].includes(user?.levelUser), icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
     { view: 'brands', label: 'Marcas', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
     { view: 'brandModels', label: 'Modelos por Marca', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },
     { view: 'capaStores', label: 'Tiendas de CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><circle cx="12" cy="13" r="2"/></svg> },

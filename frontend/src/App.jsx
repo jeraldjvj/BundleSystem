@@ -437,9 +437,6 @@ function AppContent() {
 
   const isInspector = user.levelUser === 'Inspector';
   const canAccessManagement = user.levelUser === 'Office Manager' || user.levelUser === 'admin' || isInspector;
-  const normalizedUserName = (`${user.firstName || ''} ${user.lastName || ''}`)
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const isDamarisUser = normalizedUserName.includes('damaris') && normalizedUserName.includes('vasquez');
   const canAccessBundles = canAccessManagement || user.levelUser === 'City Manager';
   const canAccessDelivery = user.levelUser?.toLowerCase() === 'field force';
 
@@ -732,27 +729,22 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'capaReport' && user.levelUser === 'Office Manager' ? (
+        {currentView === 'capaReport' && ['Office Manager', 'City Manager'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <CapaReport />
           </div>
-        ) : currentView === 'capaReport' && user.levelUser !== 'Office Manager' ? (
+        ) : currentView === 'capaReport' && !['Office Manager', 'City Manager'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager o City Manager pueden acceder.</p>
           </div>
         ) : null}
 
-        {currentView === 'capaWeeklyUpload' && isDamarisUser ? (
+        {currentView === 'capaWeeklyUpload' && (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <CapaWeeklyUpload />
           </div>
-        ) : currentView === 'capaWeeklyUpload' && !isDamarisUser ? (
-          <div style={{ padding: '2rem', textAlign: 'center' }}>
-            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página.</p>
-          </div>
-        ) : null}
+        )}
 
         {currentView === 'capaDetail' && user.levelUser === 'Office Manager' ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
