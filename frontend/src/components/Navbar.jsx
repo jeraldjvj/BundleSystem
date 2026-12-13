@@ -82,6 +82,14 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
   // Progreso CAPA: si todas las tiendas asignadas ya tienen registros
   // en la semana actual de llenado, el boton vuelve a su color normal
   const [capaCompleted, setCapaCompleted] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState(new Set());
+  const toggleSection = (sec) => {
+    setCollapsedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sec)) next.delete(sec); else next.add(sec);
+      return next;
+    });
+  };
   const [hasCapaStores, setHasCapaStores] = useState(false);
   useEffect(() => {
     const now = new Date();
@@ -123,10 +131,10 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'shareBundles', label: 'Compartir Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg> },
 
     { view: 'distributors', label: 'Distribuidores', show: canAccessManagement, icon: <svg {...iconProps}><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg> },
-    { view: 'brands', label: 'Marcas', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
-    { view: 'brandModels', label: 'Modelos por Marca', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },
-    { view: 'capaStores', label: 'Tiendas de CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><circle cx="12" cy="13" r="2"/></svg> },
-    { view: 'capaDetail', label: 'Detalle de CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> },
+    { view: 'brands', label: 'Marcas', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
+    { view: 'brandModels', label: 'Modelos por Marca', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },
+    { view: 'capaStores', label: 'Tiendas de CAPA', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><circle cx="12" cy="13" r="2"/></svg> },
+    { view: 'capaDetail', label: 'Detalle de CAPA', section: 'CAPA', show: user?.levelUser === 'Office Manager', icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> },
     { view: 'receiveBundles', label: 'Recibir Bandeos', show: canAccessReceive, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> },
     { view: 'salesUpload', label: 'Subir Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
     { view: 'salesRecords', label: 'Registros de Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
@@ -673,20 +681,37 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
           </div>
 
           <nav style={{ padding: '0 1rem' }}>
-            {menuItems.filter(m => m.show).map(item => {
+            {(() => {
+              let lastSection = null;
+              return menuItems.filter(m => m.show).map(item => {
               const active = currentView === item.view;
               const highlight = item.highlight && !active;
+              const showHeader = item.section && item.section !== lastSection;
+              lastSection = item.section || null;
+              const collapsible = item.section === 'CAPA';
+              const collapsed = collapsible && collapsedSections.has(item.section);
               return (
                 <div key={item.view}>
-                  {item.section && (
-                    <div style={{
-                      padding: '0.9rem 1rem 0.35rem', fontSize: '0.68rem', fontWeight: 700,
-                      letterSpacing: '0.08em', textTransform: 'uppercase',
-                      color: 'rgba(255,255,255,0.45)'
-                    }}>
+                  {showHeader && (
+                    <div
+                      onClick={collapsible ? () => toggleSection(item.section) : undefined}
+                      style={{
+                        padding: '0.9rem 1rem 0.35rem', fontSize: '0.68rem', fontWeight: 700,
+                        letterSpacing: '0.08em', textTransform: 'uppercase',
+                        color: 'rgba(255,255,255,0.45)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        cursor: collapsible ? 'pointer' : 'default', userSelect: 'none'
+                      }}
+                    >
                       {item.section}
+                      {collapsible && (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+                          <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                      )}
                     </div>
                   )}
+                {!collapsed && (
                 <button
                   onClick={() => handleViewChange(item.view)}
                   style={{
@@ -718,9 +743,11 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
                     </span>
                   )}
                 </button>
+                )}
                 </div>
               );
-            })}
+              });
+            })()}
           </nav>
         </div>
       </div>
