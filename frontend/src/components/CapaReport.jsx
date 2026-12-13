@@ -354,6 +354,12 @@ function CapaReport() {
   const [modes, setModes] = useState({});
   const modeOf = (city) => modes[city] || 'qty';
   const toggleMode = (city, mode) => setModes(prev => ({ ...prev, [city]: mode }));
+  const [levelViews, setLevelViews] = useState({});
+  const isLevelView = (tkey) => !!levelViews[tkey];
+  const toggleLevelView = (tkey) => setLevelViews(prev => ({ ...prev, [tkey]: !prev[tkey] }));
+  const LEVEL_COLS = LEVEL_ORDER.map(l => l.toLowerCase());
+  const levelLabel = (key) => LEVEL_ORDER.find(l => l.toLowerCase() === key) || key;
+  const colsFor = (tkey) => (isLevelView(tkey) ? LEVEL_COLS : columns);
   const [wowOpen, setWowOpen] = useState(false);
   const [prevRows, setPrevRows] = useState(null);
 
@@ -428,7 +434,9 @@ function CapaReport() {
 
   const brandQty = (st, key) => {
     const entry = Object.entries(st.brands || {}).find(([b]) => b.toLowerCase() === key);
-    return entry ? entry[1] : 0;
+    if (entry) return entry[1];
+    const lvl = Object.entries(st.levels || {}).find(([l]) => l.toLowerCase() === key);
+    return lvl ? lvl[1] : 0;
   };
 
   const cities = useMemo(() => {
@@ -468,6 +476,10 @@ function CapaReport() {
         const key = b.toLowerCase();
         sums[key] = (sums[key] || 0) + qty;
         grand += qty;
+      });
+      Object.entries(r.levels || {}).forEach(([l, qty]) => {
+        const key = l.toLowerCase();
+        sums[key] = (sums[key] || 0) + qty;
       });
     });
     return { sums, grand };
@@ -537,6 +549,17 @@ function CapaReport() {
                   {totals.pct}%
                 </span>
                 <button
+                  onClick={() => toggleLevelView('__general__')}
+                  style={{
+                    padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
+                    fontSize: '0.75rem', fontWeight: 700,
+                    backgroundColor: isLevelView('__general__') ? '#e8a020' : 'transparent',
+                    color: 'white'
+                  }}
+                >
+                  by level
+                </button>
+                <button
                   onClick={toggleWow}
                   style={{
                     padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
@@ -571,12 +594,14 @@ function CapaReport() {
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
                       Semana
                     </th>
-                    {columns.map(key => {
+                    {colsFor('__general__').map(key => {
                       const meta = brandMeta[key];
                       const logo = meta && logoUrl(meta.logo);
                       return (
                         <th key={key} style={{ padding: '0.5rem 0.4rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', minWidth: '52px' }}>
-                          {logo ? (
+                          {LEVEL_COLS.includes(key) && !brandMeta[key] ? (
+                            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#444', display: 'block', lineHeight: 1.1 }}>{levelLabel(key)}</span>
+                          ) : logo ? (
                             <img src={logo} alt={displayName(key)} title={displayName(key)}
                               style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
                           ) : (
@@ -595,7 +620,7 @@ function CapaReport() {
                     <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>Semana W{weekInfo.week}</div>
                     </td>
-                    {columns.map(key => {
+                    {colsFor('__general__').map(key => {
                       const qty = generalByBrand.sums[key] || 0;
                       const isShare = modeOf('__general__') === 'share';
                       const pctShare = generalByBrand.grand > 0 ? (qty / generalByBrand.grand) * 100 : 0;
@@ -627,7 +652,7 @@ function CapaReport() {
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#666' }}>Semana W{weekInfo.week - 1 >= 1 ? weekInfo.week - 1 : 53}</div>
                       </td>
-                      {columns.map(key => {
+                      {colsFor('__general__').map(key => {
                         const qty = prevByBrand.sums[key] || 0;
                         const isShare = modeOf('__general__') === 'share';
                         const pctShare = prevByBrand.grand > 0 ? (qty / prevByBrand.grand) * 100 : 0;
@@ -660,7 +685,7 @@ function CapaReport() {
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>WoW</div>
                       </td>
-                      {columns.map(key => {
+                      {colsFor('__general__').map(key => {
                         const cur = generalByBrand.sums[key] || 0;
                         const prev = prevByBrand.sums[key] || 0;
                         const isShare = modeOf('__general__') === 'share';
@@ -726,6 +751,17 @@ function CapaReport() {
                   {pct}%
                 </span>
                 <button
+                  onClick={() => toggleLevelView(city)}
+                  style={{
+                    padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
+                    fontSize: '0.75rem', fontWeight: 700,
+                    backgroundColor: isLevelView(city) ? '#e8a020' : 'transparent',
+                    color: 'white'
+                  }}
+                >
+                  by level
+                </button>
+                <button
                   onClick={() => toggleWowCity(city)}
                   style={{
                     padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
@@ -762,12 +798,14 @@ function CapaReport() {
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
                       {wowCities[city] ? 'Semana' : 'Tienda'}
                     </th>
-                    {columns.map(key => {
+                    {colsFor(city).map(key => {
                       const meta = brandMeta[key];
                       const logo = meta && logoUrl(meta.logo);
                       return (
                         <th key={key} style={{ padding: '0.5rem 0.4rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', minWidth: '52px' }}>
-                          {logo ? (
+                          {LEVEL_COLS.includes(key) && !brandMeta[key] ? (
+                            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#444', display: 'block', lineHeight: 1.1 }}>{levelLabel(key)}</span>
+                          ) : logo ? (
                             <img src={logo} alt={displayName(key)} title={displayName(key)}
                               style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
                           ) : (
@@ -802,7 +840,7 @@ function CapaReport() {
                           {st.hasData && <CheckCircle />}
                         </div>
                       </td>
-                      {columns.map(key => {
+                      {colsFor(city).map(key => {
                         const qty = brandQty(st, key);
                         const isShare = modeOf(city) === 'share';
                         const pctShare = st.total > 0 ? (qty / st.total) * 100 : 0;
@@ -842,6 +880,10 @@ function CapaReport() {
                           sums[key] = (sums[key] || 0) + qty;
                           grand += qty;
                         });
+                        Object.entries(r.levels || {}).forEach(([l, qty]) => {
+                          const key = l.toLowerCase();
+                          sums[key] = (sums[key] || 0) + qty;
+                        });
                       });
                       return { sums, grand };
                     };
@@ -853,7 +895,7 @@ function CapaReport() {
                         <td style={{ padding: '0.55rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isPrev ? '#666' : '#1a2340' }}>{label}</div>
                         </td>
-                        {columns.map(key => {
+                        {colsFor(city).map(key => {
                           const qty = data.sums[key] || 0;
                           const pctShare = data.grand > 0 ? (qty / data.grand) * 100 : 0;
                           const hasValue = isShare ? pctShare > 0 : qty > 0;
@@ -888,7 +930,7 @@ function CapaReport() {
                           <td style={{ padding: '0.55rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>WoW</div>
                           </td>
-                          {columns.map(key => {
+                          {colsFor(city).map(key => {
                             const cur = curCity.sums[key] || 0;
                             const prev = prevCity.sums[key] || 0;
                             const curPct = curCity.grand > 0 ? (cur / curCity.grand) * 100 : 0;

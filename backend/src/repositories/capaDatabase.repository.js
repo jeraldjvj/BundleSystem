@@ -40,6 +40,12 @@ const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stor
   LEFT JOIN user u ON cs.user_id = u.user_id
   LEFT JOIN stores st ON cs.store_code = st.store_code`;
 
+const LEVEL_NAMES = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
+const normalizeLevelName = (level) => {
+  const norm = String(level || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return LEVEL_NAMES.find((l) => l.toLowerCase() === norm) || 'General';
+};
+
 export const capaDatabaseRepository = {
   async findWeeklyEntries(capaStoresId, week) {
     const [rows] = await pool.query(
@@ -135,7 +141,7 @@ export const capaDatabaseRepository = {
     const [rows] = await pool.query(
       `SELECT cs.capa_stores_id, cs.store_code, st.store_name, st.city,
         TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
-        b.brand_name, COALESCE(SUM(cd.qty_sales), 0) AS qty
+        b.brand_name, bm.level, COALESCE(SUM(cd.qty_sales), 0) AS qty
       FROM capa_stores cs
       LEFT JOIN stores st ON cs.store_code = st.store_code
       LEFT JOIN user_profile up ON cs.user_id = up.user_id
@@ -143,7 +149,7 @@ export const capaDatabaseRepository = {
       LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
       LEFT JOIN brand b ON bm.brand_id = b.brand_id
       WHERE cs.status = 'Activo'
-      GROUP BY cs.capa_stores_id, cs.store_code, st.store_name, st.city, user_name, b.brand_name
+      GROUP BY cs.capa_stores_id, cs.store_code, st.store_name, st.city, user_name, b.brand_name, bm.level
       ORDER BY st.city, st.store_name`,
       [week],
     );
@@ -158,6 +164,7 @@ export const capaDatabaseRepository = {
           city: row.city || 'Sin ciudad',
           userName: row.user_name,
           brands: {},
+          levels: {},
           total: 0,
         });
       }
@@ -165,6 +172,10 @@ export const capaDatabaseRepository = {
       if (row.brand_name) {
         entry.brands[row.brand_name] = (entry.brands[row.brand_name] || 0) + Number(row.qty);
         entry.total += Number(row.qty);
+      }
+      if (row.level) {
+        const lvl = normalizeLevelName(row.level);
+        entry.levels[lvl] = (entry.levels[lvl] || 0) + Number(row.qty);
       }
     });
     return [...byStore.values()].map((entry) => ({ ...entry, hasData: Object.keys(entry.brands).length > 0 }));
