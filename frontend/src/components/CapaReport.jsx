@@ -356,7 +356,11 @@ function CapaReport() {
   const toggleMode = (city, mode) => setModes(prev => ({ ...prev, [city]: mode }));
   const [levelViews, setLevelViews] = useState({});
   const isLevelView = (tkey) => !!levelViews[tkey];
-  const toggleLevelView = (tkey) => setLevelViews(prev => ({ ...prev, [tkey]: !prev[tkey] }));
+  const toggleLevelView = (tkey) => {
+    setLevelViews(prev => ({ ...prev, [tkey]: !prev[tkey] }));
+    if (tkey === '__general__') setWowOpen(false);
+    else setWowCities(prev => ({ ...prev, [tkey]: false }));
+  };
   const LEVEL_COLS = LEVEL_ORDER.map(l => l.toLowerCase());
   const levelLabel = (key) => LEVEL_ORDER.find(l => l.toLowerCase() === key) || key;
   const colsFor = (tkey) => (isLevelView(tkey) ? LEVEL_COLS : columns);
@@ -377,14 +381,20 @@ function CapaReport() {
   const toggleWow = async () => {
     const next = !wowOpen;
     setWowOpen(next);
-    if (next) await ensurePrevRows();
+    if (next) {
+      setLevelViews(prev => ({ ...prev, __general__: false }));
+      await ensurePrevRows();
+    }
   };
 
   const [wowCities, setWowCities] = useState({});
   const toggleWowCity = async (city) => {
     const next = !wowCities[city];
     setWowCities(prev => ({ ...prev, [city]: next }));
-    if (next) await ensurePrevRows();
+    if (next) {
+      setLevelViews(prev => ({ ...prev, [city]: false }));
+      await ensurePrevRows();
+    }
   };
 
   useEffect(() => {
