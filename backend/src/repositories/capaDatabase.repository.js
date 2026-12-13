@@ -37,7 +37,7 @@ const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stor
   LEFT JOIN brand b ON bm.brand_id = b.brand_id
   LEFT JOIN capa_stores cs ON cd.capa_stores_id = cs.capa_stores_id
   LEFT JOIN user_profile up ON cs.user_id = up.user_id
-  LEFT JOIN users u ON cs.user_id = u.user_id
+  LEFT JOIN user u ON cs.user_id = u.user_id
   LEFT JOIN stores st ON cs.store_code = st.store_code`;
 
 export const capaDatabaseRepository = {
