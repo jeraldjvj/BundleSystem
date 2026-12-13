@@ -265,7 +265,7 @@ function CapaDetail() {
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           {[
-            { label: 'Exportar datos de CAPA', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
+            { label: 'Exportar datos', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
             { label: 'Exportar CAPA por Tienda', action: exportByStore, title: 'Exportar totales por tienda y marca' },
           ].map(btn => (
             <button
