@@ -467,6 +467,13 @@ function CapaReport() {
             }}>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Resumen General</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span style={{ opacity: 0.85, fontSize: '0.85rem' }}>{totals.completed}/{totals.total} completadas</span>
+                <span style={{
+                  padding: '0.2rem 0.7rem', borderRadius: '999px', fontWeight: 700, fontSize: '0.8rem',
+                  backgroundColor: totals.pct === 100 ? '#16a34a' : totals.pct >= 50 ? '#e8a020' : '#dc3545', color: 'white'
+                }}>
+                  {totals.pct}%
+                </span>
                 <button
                   onClick={toggleWow}
                   style={{
