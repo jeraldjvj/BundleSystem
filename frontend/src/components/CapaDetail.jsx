@@ -117,18 +117,20 @@ function CapaDetail() {
   };
 
   const exportRawData = () => {
-    const headers = ['Usuario', 'Tienda', 'Store Code', 'Ciudad', 'Marca', 'Modelo', 'Cantidad de Ventas', 'Semana', 'Año', 'Fecha'];
+    const headers = ['Usuario', 'MI ID', 'Tienda', 'Store Code', 'Ciudad', 'Marca', 'Modelo', 'Level de Modelo', 'Cantidad de Ventas', 'Semana', 'Año', 'Fecha'];
     const rows = records.map(r => {
       const d = new Date(r.date);
       const pd = n => String(n).padStart(2, '0');
       const fecha = isNaN(d) ? String(r.date).slice(0, 10) : `${d.getFullYear()}-${pd(d.getMonth() + 1)}-${pd(d.getDate())}`;
       return [
         r.userName || '',
+        r.miId || '',
         r.storeName || '',
         r.storeCode || '',
         r.city || '',
         r.brandName || '',
         r.brandModelName || '',
+        r.level || '',
         r.qtySales,
         r.week,
         r.year || '',
@@ -201,6 +203,7 @@ function CapaDetail() {
     { key: 'tienda', label: 'Tienda', value: r => `${r.storeName || ''} ${r.storeCode || ''}` },
     { key: 'marca', label: 'Marca', value: r => r.brandName },
     { key: 'modelo', label: 'Modelo', value: r => r.brandModelName },
+    { key: 'level', label: 'Level de Modelo', value: r => r.level },
     { key: 'cantidad', label: 'Cantidad de Ventas', value: r => r.qtySales },
     { key: 'semana', label: 'Semana', value: r => r.week },
     { key: 'fecha', label: 'Fecha', value: r => formatDate(r.date) },
@@ -302,7 +305,7 @@ function CapaDetail() {
             <tbody>
               {pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={9} style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
+                  <td colSpan={10} style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
                     No se encontraron resultados para los filtros aplicados
                   </td>
                 </tr>
@@ -316,6 +319,7 @@ function CapaDetail() {
                   <td style={tdStyle}>{row.storeName ? `${row.storeName} (${row.storeCode})` : '—'}</td>
                   <td style={tdStyle}>{row.brandName || '—'}</td>
                   <td style={tdStyle}>{row.brandModelName || `Modelo #${row.brandModelId}`}</td>
+                  <td style={tdStyle}>{row.level || '—'}</td>
                   <td style={tdStyle}>{row.qtySales}</td>
                   <td style={tdStyle}>{row.week}</td>
                   <td style={tdStyle}>{formatDate(row.date)}</td>

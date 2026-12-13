@@ -24,10 +24,12 @@ const toCapaDatabase = (row) => ({
   week: row.week,
   year: row.year,
   city: row.city,
+  miId: row.mi_id,
+  level: row.level,
 });
 
 const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stores_id, cd.qty_sales, cd.date, cd.week, cd.year,
-    bm.brand_model_name, b.brand_name,
+    bm.brand_model_name, bm.level, b.brand_name, u.mi_id,
     TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
     st.store_name, st.store_code, st.city
   FROM capa_database cd
@@ -35,6 +37,7 @@ const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stor
   LEFT JOIN brand b ON bm.brand_id = b.brand_id
   LEFT JOIN capa_stores cs ON cd.capa_stores_id = cs.capa_stores_id
   LEFT JOIN user_profile up ON cs.user_id = up.user_id
+  LEFT JOIN users u ON cs.user_id = u.user_id
   LEFT JOIN stores st ON cs.store_code = st.store_code`;
 
 export const capaDatabaseRepository = {
