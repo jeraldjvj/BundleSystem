@@ -393,6 +393,19 @@ function CapaReport() {
     };
   }, [rows]);
 
+  const generalByBrand = useMemo(() => {
+    const sums = {};
+    let grand = 0;
+    rows.forEach(r => {
+      Object.entries(r.brands || {}).forEach(([b, qty]) => {
+        const key = b.toLowerCase();
+        sums[key] = (sums[key] || 0) + qty;
+        grand += qty;
+      });
+    });
+    return { sums, grand };
+  }, [rows]);
+
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px' }}>{error}</div>;
 
@@ -416,7 +429,94 @@ function CapaReport() {
           No hay tiendas CAPA activas
         </div>
       ) : (
-        cities.map(({ city, stores, completed, total, pct }) => (
+        <>
+          {/* Tabla resumen general */}
+          <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
+              padding: '0.9rem 1.25rem', backgroundColor: '#2d3f6e', color: 'white', flexWrap: 'wrap'
+            }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Resumen General</h3>
+              <div style={{ display: 'flex', borderRadius: '999px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.35)' }}>
+                {[{ key: 'qty', label: 'QTY' }, { key: 'share', label: 'Share %' }].map(opt => (
+                  <button
+                    key={opt.key}
+                    onClick={() => toggleMode('__general__', opt.key)}
+                    style={{
+                      padding: '0.25rem 0.8rem', border: 'none', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700,
+                      backgroundColor: modeOf('__general__') === opt.key ? 'white' : 'transparent',
+                      color: modeOf('__general__') === opt.key ? '#2d3f6e' : 'rgba(255,255,255,0.85)'
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: `${280 + columns.length * 60}px` }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#f4f6fb' }}>
+                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
+                      Semana
+                    </th>
+                    {columns.map(key => {
+                      const meta = brandMeta[key];
+                      const logo = meta && logoUrl(meta.logo);
+                      return (
+                        <th key={key} style={{ padding: '0.5rem 0.4rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', minWidth: '52px' }}>
+                          {logo ? (
+                            <img src={logo} alt={displayName(key)} title={displayName(key)}
+                              style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#444' }}>{displayName(key)}</span>
+                          )}
+                        </th>
+                      );
+                    })}
+                    <th style={{ padding: '0.5rem 0.6rem', textAlign: 'center', borderLeft: '1px solid #e8ecf5', fontSize: '0.72rem', fontWeight: 700, color: '#2d3f6e', minWidth: '56px' }}>
+                      TOTAL
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>Semana W{weekInfo.week}</div>
+                    </td>
+                    {columns.map(key => {
+                      const qty = generalByBrand.sums[key] || 0;
+                      const isShare = modeOf('__general__') === 'share';
+                      const pctShare = generalByBrand.grand > 0 ? (qty / generalByBrand.grand) * 100 : 0;
+                      const hasValue = isShare ? pctShare > 0 : qty > 0;
+                      return (
+                        <td key={key} style={{ padding: '0.6rem 0.5rem', textAlign: 'center', fontSize: '0.85rem', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0', color: hasValue ? (isShare ? '#2d3f6e' : '#1a2340') : '#ccc', fontWeight: hasValue ? 600 : 400, minWidth: '52px' }}>
+                          {hasValue ? (isShare ? `${pctShare.toFixed(1)}%` : qty) : '—'}
+                        </td>
+                      );
+                    })}
+                    <td style={{ padding: '0.6rem 0.5rem', textAlign: 'center', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0' }}>
+                      {modeOf('__general__') === 'share' ? (
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: generalByBrand.grand > 0 ? '#1a2340' : '#bbb' }}>
+                          {generalByBrand.grand > 0 ? '100%' : '—'}
+                        </span>
+                      ) : (
+                        <span style={{
+                          display: 'inline-block', minWidth: '2.2rem', padding: '0.25rem 0.55rem', borderRadius: '999px',
+                          backgroundColor: generalByBrand.grand > 0 ? '#2d3f6e' : '#e9e9e9', color: generalByBrand.grand > 0 ? 'white' : '#999',
+                          fontSize: '0.85rem', fontWeight: 700
+                        }}>
+                          {generalByBrand.grand}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        {cities.map(({ city, stores, completed, total, pct }) => (
           <div key={city} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
             {/* Encabezado de ciudad */}
             <div style={{
@@ -531,7 +631,8 @@ function CapaReport() {
             </div>
 
           </div>
-        ))
+        ))}
+        </>
       )}
 
       {selectedStore && (
