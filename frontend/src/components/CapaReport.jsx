@@ -439,6 +439,101 @@ function CapaReport() {
     return lvl ? lvl[1] : 0;
   };
 
+  // Matriz nivel -> marca -> cantidad, agregada de una lista de tiendas
+  const matrixOf = (list) => {
+    const m = {};
+    (list || []).forEach(r => {
+      Object.entries(r.brandLevels || {}).forEach(([brand, lvls]) => {
+        Object.entries(lvls).forEach(([lvl, qty]) => {
+          const lk = lvl.toLowerCase();
+          const bk = brand.toLowerCase();
+          if (!m[lk]) m[lk] = {};
+          m[lk][bk] = (m[lk][bk] || 0) + qty;
+        });
+      });
+    });
+    return m;
+  };
+
+  // Filas por nivel: una fila por categoria de Level + fila Total, columnas = marcas
+  const renderLevelRows = (list, tkey) => {
+    const m = matrixOf(list);
+    const isShare = modeOf(tkey) === 'share';
+    let grand = 0;
+    const brandTotals = {};
+    const levelTotals = {};
+    Object.entries(m).forEach(([lk, brands]) => {
+      Object.entries(brands).forEach(([bk, qty]) => {
+        grand += qty;
+        brandTotals[bk] = (brandTotals[bk] || 0) + qty;
+        levelTotals[lk] = (levelTotals[lk] || 0) + qty;
+      });
+    });
+    const cellVal = (qty) => {
+      if (!qty) return { text: '—', empty: true };
+      if (isShare) return { text: `${((qty / grand) * 100).toFixed(1)}%`, empty: false };
+      return { text: qty, empty: false };
+    };
+    const cellTd = (qty, keyPrefix) => {
+      const v = cellVal(qty);
+      return (
+        <td key={keyPrefix} style={{ padding: '0.6rem 0.5rem', textAlign: 'center', fontSize: '0.85rem', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0', color: v.empty ? '#ccc' : (isShare ? '#2d3f6e' : '#1a2340'), fontWeight: v.empty ? 400 : 600, minWidth: '52px' }}>
+          {v.text}
+        </td>
+      );
+    };
+    const totalBadge = (value, dark) => (
+      <span style={{
+        display: 'inline-block', minWidth: '2.2rem', padding: '0.25rem 0.55rem', borderRadius: '999px',
+        backgroundColor: value > 0 ? (dark ? '#2d3f6e' : '#2d3f6e') : '#e9e9e9', color: value > 0 ? 'white' : '#999',
+        fontSize: '0.85rem', fontWeight: 700
+      }}>
+        {isShare ? (value > 0 ? `${((value / grand) * 100).toFixed(1)}%` : '—') : value}
+      </span>
+    );
+    return (
+      <>
+        {LEVEL_COLS.map(lk => (
+          <tr key={lk}>
+            <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>{levelLabel(lk)}</div>
+            </td>
+            {columns.map(bk => cellTd((m[lk] || {})[bk] || 0, `${lk}-${bk}`))}
+            <td style={{ padding: '0.6rem 0.5rem', textAlign: 'center', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #f0f0f0' }}>
+              {totalBadge(levelTotals[lk] || 0)}
+            </td>
+          </tr>
+        ))}
+        <tr style={{ backgroundColor: '#f4f6fb' }}>
+          <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #e8ecf5' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>Total</div>
+          </td>
+          {columns.map(bk => {
+            const v = brandTotals[bk] || 0;
+            return (
+              <td key={`total-${bk}`} style={{ padding: '0.6rem 0.5rem', textAlign: 'center', fontSize: '0.85rem', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #e8ecf5', fontWeight: 700, color: v > 0 ? '#1a2340' : '#ccc', minWidth: '52px' }}>
+                {v > 0 ? (isShare ? `${((v / grand) * 100).toFixed(1)}%` : v) : '—'}
+              </td>
+            );
+          })}
+          <td style={{ padding: '0.6rem 0.5rem', textAlign: 'center', borderLeft: '1px solid #f0f0f0', borderTop: '1px solid #e8ecf5' }}>
+            {isShare ? (
+              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: grand > 0 ? '#1a2340' : '#bbb' }}>{grand > 0 ? '100%' : '—'}</span>
+            ) : (
+              <span style={{
+                display: 'inline-block', minWidth: '2.2rem', padding: '0.25rem 0.55rem', borderRadius: '999px',
+                backgroundColor: grand > 0 ? '#2d3f6e' : '#e9e9e9', color: grand > 0 ? 'white' : '#999',
+                fontSize: '0.85rem', fontWeight: 700
+              }}>
+                {grand}
+              </span>
+            )}
+          </td>
+        </tr>
+      </>
+    );
+  };
+
   const cities = useMemo(() => {
     const byCity = new Map();
     rows.forEach(row => {
@@ -592,9 +687,9 @@ function CapaReport() {
                 <thead>
                   <tr style={{ backgroundColor: '#f4f6fb' }}>
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
-                      Semana
+                      {isLevelView('__general__') ? 'Level' : 'Semana'}
                     </th>
-                    {colsFor('__general__').map(key => {
+                    {columns.map(key => {
                       const meta = brandMeta[key];
                       const logo = meta && logoUrl(meta.logo);
                       return (
@@ -616,11 +711,13 @@ function CapaReport() {
                   </tr>
                 </thead>
                 <tbody>
+                  {isLevelView('__general__') && renderLevelRows(rows, '__general__')}
+                  {!isLevelView('__general__') && (
                   <tr>
                     <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>Semana W{weekInfo.week}</div>
                     </td>
-                    {colsFor('__general__').map(key => {
+                    {columns.map(key => {
                       const qty = generalByBrand.sums[key] || 0;
                       const isShare = modeOf('__general__') === 'share';
                       const pctShare = generalByBrand.grand > 0 ? (qty / generalByBrand.grand) * 100 : 0;
@@ -647,12 +744,13 @@ function CapaReport() {
                       )}
                     </td>
                   </tr>
-                  {wowOpen && (
+                  )}
+                  {wowOpen && !isLevelView('__general__') && (
                     <tr>
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #f0f0f0' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#666' }}>Semana W{weekInfo.week - 1 >= 1 ? weekInfo.week - 1 : 53}</div>
                       </td>
-                      {colsFor('__general__').map(key => {
+                      {columns.map(key => {
                         const qty = prevByBrand.sums[key] || 0;
                         const isShare = modeOf('__general__') === 'share';
                         const pctShare = prevByBrand.grand > 0 ? (qty / prevByBrand.grand) * 100 : 0;
@@ -680,12 +778,12 @@ function CapaReport() {
                       </td>
                     </tr>
                   )}
-                  {wowOpen && (
+                  {wowOpen && !isLevelView('__general__') && (
                     <tr style={{ backgroundColor: '#f4f6fb' }}>
                       <td style={{ padding: '0.6rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a2340' }}>WoW</div>
                       </td>
-                      {colsFor('__general__').map(key => {
+                      {columns.map(key => {
                         const cur = generalByBrand.sums[key] || 0;
                         const prev = prevByBrand.sums[key] || 0;
                         const isShare = modeOf('__general__') === 'share';
@@ -796,9 +894,9 @@ function CapaReport() {
                 <thead>
                   <tr style={{ backgroundColor: '#f4f6fb' }}>
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#666', fontWeight: 700, minWidth: '180px' }}>
-                      {wowCities[city] ? 'Semana' : 'Tienda'}
+                      {isLevelView(city) ? 'Level' : wowCities[city] ? 'Semana' : 'Tienda'}
                     </th>
-                    {colsFor(city).map(key => {
+                    {columns.map(key => {
                       const meta = brandMeta[key];
                       const logo = meta && logoUrl(meta.logo);
                       return (
@@ -820,7 +918,8 @@ function CapaReport() {
                   </tr>
                 </thead>
                 <tbody>
-                  {!wowCities[city] && stores.map((st, idx) => (
+                  {isLevelView(city) && renderLevelRows(stores, city)}
+                  {!wowCities[city] && !isLevelView(city) && stores.map((st, idx) => (
                     <tr key={st.capaStoresId} style={{
                       backgroundColor: st.hasData ? '#f6fffa' : 'transparent',
                       borderTop: idx === 0 ? '1px solid #e8ecf5' : 'none'
@@ -840,7 +939,7 @@ function CapaReport() {
                           {st.hasData && <CheckCircle />}
                         </div>
                       </td>
-                      {colsFor(city).map(key => {
+                      {columns.map(key => {
                         const qty = brandQty(st, key);
                         const isShare = modeOf(city) === 'share';
                         const pctShare = st.total > 0 ? (qty / st.total) * 100 : 0;
@@ -868,7 +967,7 @@ function CapaReport() {
                       </td>
                     </tr>
                   ))}
-                  {wowCities[city] && (() => {
+                  {wowCities[city] && !isLevelView(city) && (() => {
                     const isShare = modeOf(city) === 'share';
                     const prevWeekNum = weekInfo.week - 1 >= 1 ? weekInfo.week - 1 : 53;
                     const agg = (list) => {
@@ -895,7 +994,7 @@ function CapaReport() {
                         <td style={{ padding: '0.55rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isPrev ? '#666' : '#1a2340' }}>{label}</div>
                         </td>
-                        {colsFor(city).map(key => {
+                        {columns.map(key => {
                           const qty = data.sums[key] || 0;
                           const pctShare = data.grand > 0 ? (qty / data.grand) * 100 : 0;
                           const hasValue = isShare ? pctShare > 0 : qty > 0;
@@ -930,7 +1029,7 @@ function CapaReport() {
                           <td style={{ padding: '0.55rem 1rem', borderTop: '1px solid #e8ecf5' }}>
                             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1a2340' }}>WoW</div>
                           </td>
-                          {colsFor(city).map(key => {
+                          {columns.map(key => {
                             const cur = curCity.sums[key] || 0;
                             const prev = prevCity.sums[key] || 0;
                             const curPct = curCity.grand > 0 ? (cur / curCity.grand) * 100 : 0;

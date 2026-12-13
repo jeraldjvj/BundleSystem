@@ -165,6 +165,7 @@ export const capaDatabaseRepository = {
           userName: row.user_name,
           brands: {},
           levels: {},
+          brandLevels: {},
           total: 0,
         });
       }
@@ -176,6 +177,10 @@ export const capaDatabaseRepository = {
       if (row.level) {
         const lvl = normalizeLevelName(row.level);
         entry.levels[lvl] = (entry.levels[lvl] || 0) + Number(row.qty);
+        if (row.brand_name) {
+          if (!entry.brandLevels[row.brand_name]) entry.brandLevels[row.brand_name] = {};
+          entry.brandLevels[row.brand_name][lvl] = (entry.brandLevels[row.brand_name][lvl] || 0) + Number(row.qty);
+        }
       }
     });
     return [...byStore.values()].map((entry) => ({ ...entry, hasData: Object.keys(entry.brands).length > 0 }));
