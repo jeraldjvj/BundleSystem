@@ -353,6 +353,7 @@ CREATE TABLE `capa_database` (
   `qty_sales` int NOT NULL DEFAULT '0',
   `date` date NOT NULL,
   `week` int NOT NULL,
+  `year` year NOT NULL,
   PRIMARY KEY (`capa_database_id`),
   KEY `fk_brand_model_id_idx` (`brand_model_id`),
   KEY `fk_capa_stores_id_idx` (`capa_stores_id`),

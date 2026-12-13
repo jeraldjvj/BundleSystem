@@ -184,6 +184,7 @@ export const capaDatabaseService = {
   updateCapaRecord: (id, data) => api.patch(`/capa-database/${id}`, data),
   deleteCapaRecord: (id) => api.delete(`/capa-database/${id}`),
   getCapaReport: (week) => api.get('/capa-database/report', { params: { week } }),
+  getAvailableWeeks: () => api.get('/capa-database/weeks'),
 };
 
 export const capaStoreService = {

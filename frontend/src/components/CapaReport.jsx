@@ -347,6 +347,7 @@ function CapaReport() {
   };
   const [rows, setRows] = useState([]);
   const [brandsData, setBrandsData] = useState([]);
+  const [availableWeeks, setAvailableWeeks] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedStore, setSelectedStore] = useState(null);
@@ -384,12 +385,14 @@ function CapaReport() {
     const load = async () => {
       try {
         setLoading(true);
-        const [res, brandsRes] = await Promise.all([
+        const [res, brandsRes, weeksRes] = await Promise.all([
           capaDatabaseService.getCapaReport(weekInfo.week),
           brandService.getBrands(),
+          capaDatabaseService.getAvailableWeeks().catch(() => ({ data: null })),
         ]);
         setRows(res.data);
         setBrandsData(brandsRes.data);
+        if (weeksRes && weeksRes.data) setAvailableWeeks(weeksRes.data);
       } catch (err) {
         setError('Error al cargar el reporte: ' + (err.response?.data?.error || err.message));
       } finally {
@@ -500,7 +503,11 @@ function CapaReport() {
             cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', outline: 'none'
           }}
         >
-          {weekOptions.map(o => (
+          {weekOptions
+            .filter(o => !availableWeeks
+              || availableWeeks.some(aw => Number(aw.week) === o.week && Number(aw.year) === o.isoYear)
+              || (o.week === weekInfo.week && o.isoYear === weekInfo.isoYear))
+            .map(o => (
             <option key={`W${o.week}-${o.isoYear}`} value={`W${o.week}-${o.isoYear}`}>
               {`W${o.week} - ${o.isoYear}`}
             </option>

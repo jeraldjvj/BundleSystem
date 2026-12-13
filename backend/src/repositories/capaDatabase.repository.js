@@ -1,5 +1,15 @@
 import { pool } from '../config/database.js';
 
+// Ano ISO de la semana a la que pertenece una fecha (YYYY-MM-DD):
+// es el ano del jueves de esa semana, asi W52 de dic-2026 sigue siendo 2026 aunque se llene en ene-2027
+const isoYearFromDate = (dateStr) => {
+  const [y, m, d] = String(dateStr).slice(0, 10).split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  return date.getUTCFullYear();
+};
+
 const toCapaDatabase = (row) => ({
   capaDatabaseId: row.capa_database_id,
   brandModelId: row.brand_model_id,
@@ -34,6 +44,13 @@ export const capaDatabaseRepository = {
     return rows.map((row) => ({ brandModelId: row.brand_model_id, qtySales: row.qty_sales }));
   },
 
+  async findAvailableWeeks() {
+    const [rows] = await pool.query(
+      'SELECT DISTINCT week, year FROM capa_database ORDER BY year DESC, week DESC',
+    );
+    return rows.map((row) => ({ week: row.week, year: row.year }));
+  },
+
   async findStoreIdsWithWeeklyEntries(userId, week) {
     const [rows] = await pool.query(
       `SELECT DISTINCT cd.capa_stores_id AS capaStoresId
@@ -62,13 +79,13 @@ export const capaDatabaseRepository = {
         const existingId = existingByModel.get(Number(entry.brand_model_id));
         if (existingId) {
           await connection.query(
-            'UPDATE capa_database SET qty_sales = ?, date = ? WHERE capa_database_id = ?',
-            [entry.qty_sales, date, existingId],
+            'UPDATE capa_database SET qty_sales = ?, date = ?, year = ? WHERE capa_database_id = ?',
+            [entry.qty_sales, date, isoYearFromDate(date), existingId],
           );
         } else {
           await connection.query(
-            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week) VALUES (?, ?, ?, ?, ?, ?)',
-            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week],
+            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week, isoYearFromDate(date)],
           );
           idCounter += 1;
         }
@@ -89,10 +106,15 @@ export const capaDatabaseRepository = {
 
   async update(capaDatabaseId, data) {
     const fields = ['qty_sales', 'week', 'date'].filter((f) => data[f] !== undefined);
+    const values = fields.map((f) => data[f]);
+    if (data.date !== undefined) {
+      fields.push('year');
+      values.push(isoYearFromDate(data.date));
+    }
     if (fields.length) {
       const [result] = await pool.query(
         `UPDATE capa_database SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE capa_database_id = ?`,
-        [...fields.map((f) => data[f]), capaDatabaseId],
+        [...values, capaDatabaseId],
       );
       if (result.affectedRows === 0) return null;
     }

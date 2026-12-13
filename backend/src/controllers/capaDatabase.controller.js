@@ -17,6 +17,10 @@ export const capaDatabaseController = {
     res.json(await capaDatabaseRepository.findAll());
   },
 
+  async getAvailableWeeks(_req, res) {
+    res.json(await capaDatabaseRepository.findAvailableWeeks());
+  },
+
   async getWeeklyEntries(req, res) {
     const capaStoresId = Number(req.query.capa_stores_id);
     const week = Number(req.query.week);

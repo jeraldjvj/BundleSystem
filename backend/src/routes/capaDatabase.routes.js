@@ -9,6 +9,7 @@ const router = Router();
 
 router.get('/', asyncHandler(capaDatabaseController.getAll));
 router.get('/report', requireRole('Office Manager'), asyncHandler(capaDatabaseController.getCapaReport));
+router.get('/weeks', requireRole('Office Manager'), asyncHandler(capaDatabaseController.getAvailableWeeks));
 router.get('/weekly', validate(weeklyQuerySchema, 'query'), asyncHandler(capaDatabaseController.getWeeklyEntries));
 router.get('/weekly-summary', asyncHandler(capaDatabaseController.getWeeklySummary));
 router.post('/weekly', validate(saveWeeklySchema), asyncHandler(capaDatabaseController.saveWeekly));
