@@ -21,6 +21,8 @@ function CapaDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState({});
+  const [activeFilter, setActiveFilter] = useState(null);
   const [editingRecord, setEditingRecord] = useState(null);
   const [deletingRecord, setDeletingRecord] = useState(null);
   const [editForm, setEditForm] = useState({ qty_sales: '', week: '', date: '' });
@@ -41,6 +43,7 @@ function CapaDetail() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => { setCurrentPage(1); }, [filters]);
 
   const EXPORT_BRANDS = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
 
@@ -113,6 +116,45 @@ function CapaDetail() {
     XLSX.writeFile(wb, `capa_por_tienda_${stamp}.xlsx`);
   };
 
+  const exportRawData = () => {
+    const headers = ['Usuario', 'Tienda', 'Store Code', 'Ciudad', 'Marca', 'Modelo', 'Cantidad de Ventas', 'Semana', 'Año', 'Fecha'];
+    const rows = records.map(r => {
+      const d = new Date(r.date);
+      const pd = n => String(n).padStart(2, '0');
+      const fecha = isNaN(d) ? String(r.date).slice(0, 10) : `${d.getFullYear()}-${pd(d.getMonth() + 1)}-${pd(d.getDate())}`;
+      return [
+        r.userName || '',
+        r.storeName || '',
+        r.storeCode || '',
+        r.city || '',
+        r.brandName || '',
+        r.brandModelName || '',
+        r.qtySales,
+        r.week,
+        r.year || '',
+        fecha,
+      ];
+    });
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws['!cols'] = headers.map((_, i) => ({ wch: i === 5 ? 28 : i < 2 ? 26 : 14 }));
+    const headerStyle = {
+      fill: { fgColor: { rgb: '2D3F6E' } },
+      font: { color: { rgb: 'FFFFFF' }, bold: true, sz: 11 },
+      alignment: { horizontal: 'center', vertical: 'center' }
+    };
+    headers.forEach((_, i) => {
+      const cell = ws[XLSX.utils.encode_cell({ r: 0, c: i })];
+      if (cell) cell.s = headerStyle;
+    });
+    ws['!rows'] = [{ hpt: 22 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Datos de CAPA');
+    const now = new Date();
+    const pd = n => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pd(now.getMonth() + 1)}-${pd(now.getDate())}_${pd(now.getHours())}-${pd(now.getMinutes())}-${pd(now.getSeconds())}`;
+    XLSX.writeFile(wb, `datos_capa_${stamp}.xlsx`);
+  };
+
   const openEditForm = (row) => {
     const d = new Date(row.date);
     const p = (n) => String(n).padStart(2, '0');
@@ -154,10 +196,59 @@ function CapaDetail() {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(records.length / ROWS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / ROWS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
   const startIdx = (page - 1) * ROWS_PER_PAGE;
-  const pageRows = records.slice(startIdx, startIdx + ROWS_PER_PAGE);
+  const FILTER_COLS = [
+    { key: 'usuario', label: 'Usuario', value: r => r.userName },
+    { key: 'tienda', label: 'Tienda', value: r => `${r.storeName || ''} ${r.storeCode || ''}` },
+    { key: 'marca', label: 'Marca', value: r => r.brandName },
+    { key: 'modelo', label: 'Modelo', value: r => r.brandModelName },
+    { key: 'cantidad', label: 'Cantidad de Ventas', value: r => r.qtySales },
+    { key: 'semana', label: 'Semana', value: r => r.week },
+    { key: 'fecha', label: 'Fecha', value: r => formatDate(r.date) },
+  ];
+
+  const filteredRecords = records.filter(r =>
+    FILTER_COLS.every(col => {
+      const f = (filters[col.key] || '').toLowerCase();
+      if (!f) return true;
+      return String(col.value(r) ?? '').toLowerCase().includes(f);
+    })
+  );
+
+  const pageRows = filteredRecords.slice(startIdx, startIdx + ROWS_PER_PAGE);
+
+  const filterInputStyle = { width: '100%', marginTop: '0.5rem', padding: '0.35rem 0.6rem', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'normal', boxSizing: 'border-box', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none' };
+
+  const renderFilterableHeader = (col) => (
+    <th key={col.key} style={{ ...thStyle, verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span>{col.label}</span>
+        <button
+          type="button"
+          onClick={() => setActiveFilter(activeFilter === col.key ? null : col.key)}
+          style={{ padding: '0.25rem', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', color: filters[col.key] ? '#5470c6' : '#6c757d' }}
+          title={`Buscar en ${col.label}`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+      {activeFilter === col.key && (
+        <input
+          type="text"
+          autoFocus
+          placeholder={`Buscar ${col.label}...`}
+          value={filters[col.key] || ''}
+          onChange={(e) => setFilters(prev => ({ ...prev, [col.key]: e.target.value }))}
+          style={filterInputStyle}
+        />
+      )}
+    </th>
+  );
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
   if (error) return <div style={{ padding: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px' }}>{error}</div>;
@@ -167,23 +258,31 @@ function CapaDetail() {
       <div style={{ marginBottom: '1.5rem', marginTop: '10px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Detalle de CAPA</h2>
-          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{records.length} registro(s)</p>
+          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredRecords.length} de {records.length} registro(s)</p>
         </div>
-        <button
-          onClick={exportByStore}
-          disabled={records.length === 0}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '0.5rem',
-            padding: '0.55rem 1.1rem', borderRadius: '10px', border: 'none', cursor: records.length === 0 ? 'not-allowed' : 'pointer',
-            backgroundColor: records.length === 0 ? '#9aa5c0' : '#2d3f6e', color: 'white', fontWeight: 700, fontSize: '0.85rem',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.12)'
-          }}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          Exportar CAPA por Tienda
-        </button>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {[
+            { label: 'Exportar datos de CAPA', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
+            { label: 'Exportar CAPA por Tienda', action: exportByStore, title: 'Exportar totales por tienda y marca' },
+          ].map(btn => (
+            <button
+              key={btn.label}
+              onClick={btn.action}
+              disabled={records.length === 0}
+              title={btn.title}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                padding: '0.55rem 1.1rem', borderRadius: '10px', cursor: records.length === 0 ? 'not-allowed' : 'pointer',
+                fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0'
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              {btn.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {records.length === 0 ? (
@@ -196,17 +295,18 @@ function CapaDetail() {
             <thead>
               <tr style={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #eee' }}>
                 <th style={thStyle}>Nº</th>
-                <th style={thStyle}>Usuario</th>
-                <th style={thStyle}>Tienda</th>
-                <th style={thStyle}>Marca</th>
-                <th style={thStyle}>Modelo</th>
-                <th style={thStyle}>Cantidad de Ventas</th>
-                <th style={thStyle}>Semana</th>
-                <th style={thStyle}>Fecha</th>
+                {FILTER_COLS.map(col => renderFilterableHeader(col))}
                 <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
               </tr>
             </thead>
             <tbody>
+              {pageRows.length === 0 && (
+                <tr>
+                  <td colSpan={9} style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
+                    No se encontraron resultados para los filtros aplicados
+                  </td>
+                </tr>
+              )}
               {pageRows.map((row, idx) => (
                 <tr key={row.capaDatabaseId} style={{ borderBottom: '1px solid #f0f0f0' }}
                   onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fb'}
@@ -266,7 +366,7 @@ function CapaDetail() {
           <span style={{ fontSize: '0.9rem' }}>
             Página <strong>{page}</strong> de <strong>{totalPages}</strong>
             <span style={{ color: '#999', marginLeft: '0.5rem' }}>
-              ({startIdx + 1}-{Math.min(startIdx + ROWS_PER_PAGE, records.length)} de {records.length})
+              ({filteredRecords.length === 0 ? 0 : startIdx + 1}-{Math.min(startIdx + ROWS_PER_PAGE, filteredRecords.length)} de {filteredRecords.length})
             </span>
           </span>
           <button
