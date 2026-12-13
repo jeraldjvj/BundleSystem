@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { capaDatabaseService, brandService, brandModelService, API_BASE } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const BRAND_ORDER = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
@@ -326,6 +327,7 @@ function StoreDetailModal({ store, week, onClose }) {
 }
 
 function CapaReport() {
+  const { user } = useAuth();
   const [weekInfo, setWeekInfo] = useState(() => getPreviousWeekInfo());
   const weekOptions = useMemo(() => {
     const base = getPreviousWeekInfo();
@@ -639,6 +641,7 @@ function CapaReport() {
       ) : (
         <>
           {/* Tabla resumen general */}
+          {user?.levelUser !== 'City Manager' && (
           <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
@@ -841,6 +844,7 @@ function CapaReport() {
               </table>
             </div>
           </div>
+          )}
 
         {cities.map(({ city, stores, completed, total, pct }) => (
           <div key={city} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
