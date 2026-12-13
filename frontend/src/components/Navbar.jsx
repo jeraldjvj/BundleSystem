@@ -711,7 +711,12 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
                       )}
                     </div>
                   )}
-                {!collapsed && (
+                <div style={{
+                  display: 'grid',
+                  gridTemplateRows: collapsed ? '0fr' : '1fr',
+                  transition: 'grid-template-rows 0.3s ease'
+                }}>
+                <div style={{ overflow: 'hidden', minHeight: 0 }}>
                 <button
                   onClick={() => handleViewChange(item.view)}
                   style={{
@@ -743,7 +748,8 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
                     </span>
                   )}
                 </button>
-                )}
+                </div>
+                </div>
                 </div>
               );
               });
