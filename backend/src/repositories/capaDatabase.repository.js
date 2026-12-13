@@ -137,7 +137,13 @@ export const capaDatabaseRepository = {
     return result.affectedRows > 0;
   },
 
-  async findCapaReport(week) {
+  async findCapaReport(week, { userId, levelUser } = {}) {
+    // City Manager solo ve las tiendas de los usuarios a su cargo (head_in_charge)
+    const scoped = levelUser === 'City Manager';
+    const scopeSql = scoped
+      ? ` AND (cs.user_id = ? OR up.head_in_charge = (SELECT CONCAT(up2.first_name, ' ', up2.last_name) FROM user_profile up2 WHERE up2.user_id = ?))`
+      : '';
+    const params = scoped ? [week, userId, userId] : [week];
     const [rows] = await pool.query(
       `SELECT cs.capa_stores_id, cs.store_code, st.store_name, st.city,
         TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
@@ -148,10 +154,10 @@ export const capaDatabaseRepository = {
       LEFT JOIN capa_database cd ON cd.capa_stores_id = cs.capa_stores_id AND cd.week = ?
       LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
       LEFT JOIN brand b ON bm.brand_id = b.brand_id
-      WHERE cs.status = 'Activo'
+      WHERE cs.status = 'Activo'${scopeSql}
       GROUP BY cs.capa_stores_id, cs.store_code, st.store_name, st.city, user_name, b.brand_name, bm.level
       ORDER BY st.city, st.store_name`,
-      [week],
+      params,
     );
     const byStore = new Map();
     rows.forEach((row) => {

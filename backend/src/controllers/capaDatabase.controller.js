@@ -36,7 +36,7 @@ export const capaDatabaseController = {
   async getCapaReport(req, res) {
     const week = Number(req.query.week);
     if (!week || week < 1 || week > 53) throw new HttpError(400, 'Semana inválida');
-    res.json(await capaDatabaseRepository.findCapaReport(week));
+    res.json(await capaDatabaseRepository.findCapaReport(week, req.user));
   },
 
   async update(req, res) {
