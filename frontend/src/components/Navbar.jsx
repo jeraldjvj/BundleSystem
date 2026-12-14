@@ -662,7 +662,14 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
           flexDirection: 'column'
         }}
       >
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div className="navbar-scroll" style={{ flex: 1, overflowY: 'auto' }}>
+          <style>{`
+            .navbar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+            .navbar-scroll::-webkit-scrollbar { width: 6px; }
+            .navbar-scroll::-webkit-scrollbar-track { background: transparent; }
+            .navbar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+            .navbar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.35); }
+          `}</style>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.75rem', padding: '0 1.5rem' }}>
             <div style={{
               width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0,
