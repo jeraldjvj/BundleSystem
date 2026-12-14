@@ -691,7 +691,14 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
           <nav style={{ padding: '0 1rem' }}>
             {(() => {
               let lastSection = null;
-              return menuItems.filter(m => m.show).map(item => {
+              let items = menuItems.filter(m => m.show);
+              // Field Force: Recibir Bandeos va suelto (sin seccion) al final del menu
+              if (user?.levelUser?.toLowerCase() === 'field force') {
+                items = items.map(m => m.view === 'receiveBundles' ? { ...m, section: undefined } : m);
+                const rbIdx = items.findIndex(m => m.view === 'receiveBundles');
+                if (rbIdx > -1) items.push(items.splice(rbIdx, 1)[0]);
+              }
+              return items.map(item => {
               const active = currentView === item.view;
               const highlight = item.highlight && !active;
               const showHeader = item.section && item.section !== lastSection;
