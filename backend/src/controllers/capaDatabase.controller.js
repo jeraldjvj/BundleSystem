@@ -54,7 +54,7 @@ export const capaDatabaseController = {
   async saveWeekly(req, res) {
     const { capa_stores_id, week, date, entries } = req.body;
     await assertStoreAccess(Number(capa_stores_id), req.user);
-    await capaDatabaseRepository.saveWeeklyEntries(Number(capa_stores_id), Number(week), date, entries);
+    await capaDatabaseRepository.saveWeeklyEntries(Number(capa_stores_id), Number(week), date, entries, req.user.userId);
     res.json(await capaDatabaseRepository.findWeeklyEntries(Number(capa_stores_id), Number(week)));
   },
 };

@@ -29,8 +29,8 @@ const toCapaDatabase = (row) => ({
 });
 
 const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stores_id, cd.qty_sales, cd.date, cd.week, cd.year,
-    bm.brand_model_name, bm.level, b.brand_name, u.mi_id,
-    TRIM(CONCAT(COALESCE(up.first_name, ''), ' ', COALESCE(up.last_name, ''))) AS user_name,
+    bm.brand_model_name, bm.level, b.brand_name, COALESCE(uc.mi_id, u.mi_id) AS mi_id,
+    TRIM(CONCAT(COALESCE(upc.first_name, up.first_name, ''), ' ', COALESCE(upc.last_name, up.last_name, ''))) AS user_name,
     st.store_name, st.store_code, st.city
   FROM capa_database cd
   LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
@@ -38,6 +38,8 @@ const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stor
   LEFT JOIN capa_stores cs ON cd.capa_stores_id = cs.capa_stores_id
   LEFT JOIN user_profile up ON cs.user_id = up.user_id
   LEFT JOIN user u ON cs.user_id = u.user_id
+  LEFT JOIN user_profile upc ON cd.user_id = upc.user_id
+  LEFT JOIN user uc ON cd.user_id = uc.user_id
   LEFT JOIN stores st ON cs.store_code = st.store_code`;
 
 const LEVEL_NAMES = ['Entry-level', 'Mid-range', 'Upper mid-range', 'High-end', 'Ultra-high-end', 'General'];
@@ -73,7 +75,7 @@ export const capaDatabaseRepository = {
     return rows.map((row) => row.capaStoresId);
   },
 
-  async saveWeeklyEntries(capaStoresId, week, date, entries) {
+  async saveWeeklyEntries(capaStoresId, week, date, entries, userId) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -90,13 +92,13 @@ export const capaDatabaseRepository = {
         const existingId = existingByModel.get(Number(entry.brand_model_id));
         if (existingId) {
           await connection.query(
-            'UPDATE capa_database SET qty_sales = ?, date = ?, year = ? WHERE capa_database_id = ?',
-            [entry.qty_sales, date, isoYearFromDate(date), existingId],
+            'UPDATE capa_database SET qty_sales = ?, date = ?, year = ?, user_id = ? WHERE capa_database_id = ?',
+            [entry.qty_sales, date, isoYearFromDate(date), userId, existingId],
           );
         } else {
           await connection.query(
-            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week, isoYearFromDate(date)],
+            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week, isoYearFromDate(date), userId],
           );
           idCounter += 1;
         }

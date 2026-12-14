@@ -348,6 +348,7 @@ CREATE TABLE `capa_stores` (
 
 CREATE TABLE `capa_database` (
   `capa_database_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
   `brand_model_id` bigint NOT NULL,
   `capa_stores_id` int NOT NULL,
   `qty_sales` int NOT NULL DEFAULT '0',
@@ -357,8 +358,10 @@ CREATE TABLE `capa_database` (
   PRIMARY KEY (`capa_database_id`),
   KEY `fk_brand_model_id_idx` (`brand_model_id`),
   KEY `fk_capa_stores_id_idx` (`capa_stores_id`),
+  KEY `fk_capa_user_id_idx` (`user_id`),
   CONSTRAINT `fk_brand_model_id` FOREIGN KEY (`brand_model_id`) REFERENCES `brand_model` (`brand_model_id`),
-  CONSTRAINT `fk_capa_stores_id` FOREIGN KEY (`capa_stores_id`) REFERENCES `capa_stores` (`capa_stores_id`)
+  CONSTRAINT `fk_capa_stores_id` FOREIGN KEY (`capa_stores_id`) REFERENCES `capa_stores` (`capa_stores_id`),
+  CONSTRAINT `fk_capa_user_idx` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
