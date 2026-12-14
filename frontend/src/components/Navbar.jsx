@@ -82,7 +82,9 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
   // Progreso CAPA: si todas las tiendas asignadas ya tienen registros
   // en la semana actual de llenado, el boton vuelve a su color normal
   const [capaCompleted, setCapaCompleted] = useState(false);
-  const [collapsedSections, setCollapsedSections] = useState(new Set(['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES']));
+  const [collapsedSections, setCollapsedSections] = useState(() => new Set(
+    user?.levelUser?.toLowerCase() === 'field force' ? [] : ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES']
+  ));
   const toggleSection = (sec) => {
     setCollapsedSections(prev => {
       const next = new Set(prev);
@@ -692,18 +694,27 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
             {(() => {
               let lastSection = null;
               let items = menuItems.filter(m => m.show);
-              // Field Force: Recibir Bandeos va suelto (sin seccion) al final del menu
-              if (user?.levelUser?.toLowerCase() === 'field force') {
-                items = items.map(m => m.view === 'receiveBundles' ? { ...m, section: undefined } : m);
-                const rbIdx = items.findIndex(m => m.view === 'receiveBundles');
-                if (rbIdx > -1) items.push(items.splice(rbIdx, 1)[0]);
+              const isFF = user?.levelUser?.toLowerCase() === 'field force';
+              // Field Force: items agrupados en secciones fijas BANDEOS y CAPA
+              if (isFF) {
+                const ffBandeos = ['inventory', 'bundleDelivery', 'shareBundles', 'receiveBundles'];
+                items = items.map(m => {
+                  if (ffBandeos.includes(m.view)) return { ...m, section: 'BANDEOS' };
+                  if (m.view === 'capaWeeklyUpload') return { ...m, section: 'CAPA' };
+                  return m;
+                });
+                // juntar los 4 de bandeos en un bloque continuo, en la posicion del primero que aparezca
+                const group = ffBandeos.map(v => items.find(m => m.view === v)).filter(Boolean);
+                const firstIdx = items.findIndex(m => ffBandeos.includes(m.view));
+                items = items.filter(m => !ffBandeos.includes(m.view));
+                if (group.length) items.splice(firstIdx === -1 ? items.length : firstIdx, 0, ...group);
               }
               return items.map(item => {
               const active = currentView === item.view;
               const highlight = item.highlight && !active;
               const showHeader = item.section && item.section !== lastSection;
               lastSection = item.section || null;
-              const collapsible = ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES'].includes(item.section);
+              const collapsible = !isFF && ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES'].includes(item.section);
               const collapsed = collapsible && collapsedSections.has(item.section);
               return (
                 <div key={item.view}>
