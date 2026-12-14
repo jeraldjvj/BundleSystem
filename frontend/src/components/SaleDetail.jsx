@@ -79,6 +79,20 @@ function SaleDetail() {
     })
   );
 
+  // Fechas unicas con ventas, mas reciente primero
+  const fechaColDef = columns.find(c => c.key === 'fecha');
+  const dateCounts = {};
+  sales.forEach(sale => {
+    const key = fechaColDef.filterValue(sale);
+    if (key && key !== 'NaN-NaN-NaN') dateCounts[key] = (dateCounts[key] || 0) + 1;
+  });
+  const dateOptions = Object.keys(dateCounts).sort().reverse().map(key => {
+    const d = new Date(key + 'T12:00:00');
+    let label = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    return { value: key, label: `${label} (${dateCounts[key]})` };
+  });
+
   const totalPages = Math.max(1, Math.ceil(filteredSales.length / pageSize));
   const pageSales = filteredSales.slice((page - 1) * pageSize, page * pageSize);
 
@@ -213,30 +227,23 @@ function SaleDetail() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <h3 style={{ margin: 0, color: '#1a2340', fontSize: '1rem' }}>Ventas Registradas ({filteredSales.length} de {sales.length})</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-              <input
-                type="date"
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.85rem', color: '#555', whiteSpace: 'nowrap' }}>Filtrar por fecha:</span>
+              <select
                 value={filters.fecha || ''}
                 onChange={(e) => setFilters(prev => ({ ...prev, fecha: e.target.value }))}
                 style={{
                   padding: '0.5rem 0.7rem', borderRadius: '10px', border: '1px solid #c7d3f0',
-                  fontSize: '0.85rem', color: '#2d3f6e', backgroundColor: '#eef2fb', outline: 'none', colorScheme: 'light'
+                  fontSize: '0.85rem', color: '#2d3f6e', backgroundColor: '#eef2fb', outline: 'none',
+                  cursor: 'pointer', maxWidth: '320px'
                 }}
                 title="Filtrar por fecha de venta"
-              />
-              {filters.fecha && (
-                <button
-                  onClick={() => setFilters(prev => ({ ...prev, fecha: '' }))}
-                  title="Quitar filtro de fecha"
-                  style={{
-                    position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)',
-                    border: 'none', background: 'none', cursor: 'pointer', padding: '2px',
-                    display: 'inline-flex', color: '#8a97b8'
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-              )}
+              >
+                <option value="">Todas las fechas ({sales.length} ventas)</option>
+                {dateOptions.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
             </div>
           <button
             onClick={exportToExcel}
