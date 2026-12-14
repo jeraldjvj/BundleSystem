@@ -659,10 +659,11 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
           boxShadow: isOpen ? '4px 0 20px rgba(0,0,0,0.35)' : 'none',
           paddingTop: '4rem',
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
+          boxSizing: 'border-box'
         }}
       >
-        <div className="navbar-scroll" style={{ flex: 1, overflowY: 'auto' }}>
+        <div className="navbar-scroll" style={{ flex: 1, overflowY: 'auto', minHeight: 0, paddingBottom: '1rem' }}>
           <style>{`
             .navbar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
             .navbar-scroll::-webkit-scrollbar { width: 6px; }
