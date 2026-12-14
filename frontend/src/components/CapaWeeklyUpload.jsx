@@ -20,16 +20,16 @@ function getPreviousWeekInfo() {
   return { week, monday, sunday };
 }
 
-// Ventana de llenado: solo domingo, lunes y martes.
+// Ventana de llenado: solo lunes y martes.
 // Devuelve si esta activa y la fecha limite (cierre o proxima apertura)
 function getCapaWindow(now) {
   const day = now.getDay();
-  const active = day === 0 || day === 1 || day === 2;
+  const active = day === 1 || day === 2;
   const target = new Date(now);
   if (active) {
     target.setDate(now.getDate() + ((3 - day + 7) % 7)); // miercoles 00:00 = cierre
   } else {
-    target.setDate(now.getDate() + ((7 - day) % 7)); // proximo domingo 00:00 = apertura
+    target.setDate(now.getDate() + ((1 - day + 7) % 7)); // proximo lunes 00:00 = apertura
   }
   target.setHours(0, 0, 0, 0);
   return { active, target };
@@ -254,7 +254,7 @@ function CapaWeeklyUpload() {
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><ClockSvg color="#c0392b" size={42} /></div>
           <h3 style={{ margin: '0 0 0.5rem', color: '#1a2340' }}>Formulario no disponible</h3>
           <p style={{ margin: '0 0 1rem', color: '#666', fontSize: '0.9rem' }}>
-            El llenado de CAPA se habilita unicamente los dias <strong>domingo, lunes y martes</strong>.
+            El llenado de CAPA se habilita unicamente los dias <strong>lunes y martes</strong>.
           </p>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.5rem 1rem', borderRadius: '999px', backgroundColor: '#fdecea', border: '1px solid #f0c5c0' }}>
             <ClockSvg color="#c0392b" />
