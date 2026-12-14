@@ -37,13 +37,23 @@ const useChart = (option, deps = [], events = null) => {
         chartRef.current = null;
       };
     }
-    chartRef.current.setOption(option, { notMerge: true });
-    if (events) {
-      for (const [name, handler] of Object.entries(events)) {
-        chartRef.current.off(name);
-        chartRef.current.on(name, handler);
+    // En la creacion se difiere el setOption un instante para que la animacion
+    // de entrada se reproduzca (si se aplica en el mismo tick del init, echarts
+    // pinta el estado final sin animar)
+    const isFirst = !chartRef.current.__hasData;
+    const apply = () => {
+      if (!chartRef.current) return;
+      chartRef.current.setOption(option, { notMerge: true });
+      chartRef.current.__hasData = true;
+      if (events) {
+        for (const [name, handler] of Object.entries(events)) {
+          chartRef.current.off(name);
+          chartRef.current.on(name, handler);
+        }
       }
-    }
+    };
+    if (isFirst) setTimeout(apply, 80);
+    else apply();
   }, [option, events, ...deps]);
 
   useEffect(() => () => cleanupRef.current && cleanupRef.current(), []);
