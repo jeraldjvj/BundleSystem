@@ -729,14 +729,14 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'capaReport' && ['Office Manager', 'City Manager'].includes(user.levelUser) ? (
+        {currentView === 'capaReport' && ['Office Manager', 'City Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <CapaReport />
           </div>
-        ) : currentView === 'capaReport' && !['Office Manager', 'City Manager'].includes(user.levelUser) ? (
+        ) : currentView === 'capaReport' && !['Office Manager', 'City Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager o City Manager pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página.</p>
           </div>
         ) : null}
 
