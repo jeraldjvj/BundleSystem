@@ -5,25 +5,48 @@ import { useAuth } from '../context/AuthContext';
 
 const PALETTE = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272', '#fc8452', '#9a60b4'];
 
+// Animacion de entrada y transicion de las graficas
+const CHART_ANIM = {
+  animation: true,
+  animationDuration: 900,
+  animationEasing: 'cubicOut',
+  animationDurationUpdate: 700,
+  animationEasingUpdate: 'cubicOut',
+};
+
 const useChart = (option, deps = [], events = null) => {
   const ref = useRef(null);
+  const chartRef = useRef(null);
+  const cleanupRef = useRef(null);
+
+  // crear la instancia una sola vez cuando el div exista y haya datos;
+  // los cambios de opcion se aplican con setOption para animar la transicion
   useEffect(() => {
     if (!ref.current || !option) return;
-    const chart = echarts.init(ref.current);
-    chart.setOption(option);
-    if (events) {
-      for (const [name, handler] of Object.entries(events)) chart.on(name, handler);
+    if (!chartRef.current) {
+      const chart = echarts.init(ref.current);
+      chartRef.current = chart;
+      const onResize = () => chart.resize();
+      window.addEventListener('resize', onResize);
+      const observer = new ResizeObserver(onResize);
+      observer.observe(ref.current);
+      cleanupRef.current = () => {
+        window.removeEventListener('resize', onResize);
+        observer.disconnect();
+        chart.dispose();
+        chartRef.current = null;
+      };
     }
-    const onResize = () => chart.resize();
-    window.addEventListener('resize', onResize);
-    const observer = new ResizeObserver(onResize);
-    observer.observe(ref.current);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      observer.disconnect();
-      chart.dispose();
-    };
-  }, [option, ...deps]);
+    chartRef.current.setOption(option, { notMerge: true });
+    if (events) {
+      for (const [name, handler] of Object.entries(events)) {
+        chartRef.current.off(name);
+        chartRef.current.on(name, handler);
+      }
+    }
+  }, [option, events, ...deps]);
+
+  useEffect(() => () => cleanupRef.current && cleanupRef.current(), []);
   return ref;
 };
 
@@ -140,6 +163,7 @@ function ReportsDashboard() {
   }, []);
 
   const pieOption = (title, rows, center, nameKey = 'status') => ({
+    ...CHART_ANIM,
     color: PALETTE,
     title: { text: title, left: 'center', textStyle: { fontSize: 15, color: chartText } },
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
@@ -157,6 +181,7 @@ function ReportsDashboard() {
   });
 
   const barOption = (title, rows, nameKey, color, labelFormatter) => ({
+    ...CHART_ANIM,
     title: { text: title, left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
@@ -175,11 +200,13 @@ function ReportsDashboard() {
       data: rows.map(r => r.count),
       barMaxWidth: 48,
       itemStyle: { color: color || '#5470c6', borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: 'top', color: chartText }
+      label: { show: true, position: 'top', color: chartText },
+      animationDelay: (idx) => idx * 60
     }]
   });
 
   const lineOption = (title, rows) => ({
+    ...CHART_ANIM,
     title: { text: title, left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
     tooltip: { trigger: 'axis' },
     grid: { left: '3%', right: '4%', bottom: '3%', top: 60, containLabel: true },
@@ -285,6 +312,7 @@ function ReportsDashboard() {
   // Barras horizontales: modelos de smartphone entregados, separados por RAM/ROM
   const modelRows = data ? [...modelChartRows].reverse() : [];
   const modelBarOption = data && {
+    ...CHART_ANIM,
     title: { text: 'Entregas por Modelo de Smartphone', left: 'center', top: 0, textStyle: { fontSize: 15, color: chartText } },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: '3%', right: '10%', bottom: '3%', top: 60, containLabel: true },
@@ -303,7 +331,8 @@ function ReportsDashboard() {
       data: modelRows.map(r => r.count),
       barMaxWidth: 24,
       itemStyle: { color: '#5470c6', borderRadius: [0, 4, 4, 0] },
-      label: { show: true, position: 'right', color: chartText }
+      label: { show: true, position: 'right', color: chartText },
+      animationDelay: (idx) => idx * 60
     }]
   };
   const modelBarHeight = Math.max(320, modelRows.length * 38 + 90);
