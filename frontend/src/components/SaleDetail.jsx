@@ -212,6 +212,32 @@ function SaleDetail() {
       <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', padding: '1.25rem', minWidth: 0, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <h3 style={{ margin: 0, color: '#1a2340', fontSize: '1rem' }}>Ventas Registradas ({filteredSales.length} de {sales.length})</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <input
+                type="date"
+                value={filters.fecha || ''}
+                onChange={(e) => setFilters(prev => ({ ...prev, fecha: e.target.value }))}
+                style={{
+                  padding: '0.5rem 0.7rem', borderRadius: '10px', border: '1px solid #c7d3f0',
+                  fontSize: '0.85rem', color: '#2d3f6e', backgroundColor: '#eef2fb', outline: 'none', colorScheme: 'light'
+                }}
+                title="Filtrar por fecha de venta"
+              />
+              {filters.fecha && (
+                <button
+                  onClick={() => setFilters(prev => ({ ...prev, fecha: '' }))}
+                  title="Quitar filtro de fecha"
+                  style={{
+                    position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)',
+                    border: 'none', background: 'none', cursor: 'pointer', padding: '2px',
+                    display: 'inline-flex', color: '#8a97b8'
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              )}
+            </div>
           <button
             onClick={exportToExcel}
             disabled={filteredSales.length === 0}
@@ -227,6 +253,7 @@ function SaleDetail() {
             </svg>
             Exportar
           </button>
+          </div>
         </div>
         {error && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem' }}>{error}</div>}
         {sales.length === 0 ? (
