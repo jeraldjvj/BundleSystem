@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx-js-style';
 import { capaDatabaseService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const ROWS_PER_PAGE = 50;
 
@@ -17,6 +18,8 @@ function formatDate(dateValue) {
 }
 
 function CapaDetail() {
+  const { user } = useAuth();
+  const readOnly = user?.levelUser === 'Inspector';
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -299,13 +302,13 @@ function CapaDetail() {
               <tr style={{ backgroundColor: '#f8f9fa', borderBottom: '2px solid #eee' }}>
                 <th style={thStyle}>Nº</th>
                 {FILTER_COLS.map(col => renderFilterableHeader(col))}
-                <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
+                {!readOnly && <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>}
               </tr>
             </thead>
             <tbody>
               {pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={10} style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
+                  <td colSpan={readOnly ? 9 : 10} style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
                     No se encontraron resultados para los filtros aplicados
                   </td>
                 </tr>
@@ -323,6 +326,7 @@ function CapaDetail() {
                   <td style={tdStyle}>{row.qtySales}</td>
                   <td style={tdStyle}>{row.week}</td>
                   <td style={tdStyle}>{formatDate(row.date)}</td>
+                  {!readOnly && (
                   <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => openEditForm(row)}
@@ -347,6 +351,7 @@ function CapaDetail() {
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                     </button>
                   </td>
+                  )}
                 </tr>
               ))}
             </tbody>

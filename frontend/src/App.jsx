@@ -707,22 +707,22 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'brands' && user.levelUser === 'Office Manager' ? (
+        {currentView === 'brands' && ['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <BrandList />
           </div>
-        ) : currentView === 'brands' && user.levelUser !== 'Office Manager' ? (
+        ) : currentView === 'brands' && !['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
           </div>
         ) : null}
 
-        {currentView === 'brandModels' && user.levelUser === 'Office Manager' ? (
+        {currentView === 'brandModels' && ['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <BrandModelList />
           </div>
-        ) : currentView === 'brandModels' && user.levelUser !== 'Office Manager' ? (
+        ) : currentView === 'brandModels' && !['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
@@ -746,22 +746,22 @@ function AppContent() {
           </div>
         )}
 
-        {currentView === 'capaDetail' && user.levelUser === 'Office Manager' ? (
+        {currentView === 'capaDetail' && ['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <CapaDetail />
           </div>
-        ) : currentView === 'capaDetail' && user.levelUser !== 'Office Manager' ? (
+        ) : currentView === 'capaDetail' && !['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
           </div>
         ) : null}
 
-        {currentView === 'capaStores' && user.levelUser === 'Office Manager' ? (
+        {currentView === 'capaStores' && ['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <CapaStoreList />
           </div>
-        ) : currentView === 'capaStores' && user.levelUser !== 'Office Manager' ? (
+        ) : currentView === 'capaStores' && !['Office Manager', 'Inspector'].includes(user.levelUser) ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
