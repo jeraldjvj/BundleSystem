@@ -695,6 +695,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
               let lastSection = null;
               let items = menuItems.filter(m => m.show);
               const isFF = user?.levelUser?.toLowerCase() === 'field force';
+              const isCM = user?.levelUser === 'City Manager';
               // Field Force: items agrupados en secciones fijas BANDEOS y CAPA
               if (isFF) {
                 const ffBandeos = ['inventory', 'bundleDelivery', 'shareBundles', 'receiveBundles'];
@@ -714,7 +715,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
               const highlight = item.highlight && !active;
               const showHeader = item.section && item.section !== lastSection;
               lastSection = item.section || null;
-              const collapsible = !isFF && ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES'].includes(item.section);
+              const collapsible = !isFF && !isCM && ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES'].includes(item.section);
               const collapsed = collapsible && collapsedSections.has(item.section);
               return (
                 <div key={item.view}>
