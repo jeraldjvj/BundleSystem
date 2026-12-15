@@ -187,7 +187,7 @@ function InventoryStatus() {
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
-              <div className="inv-mode-btns" style={{ display: 'inline-flex', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: '999px', padding: '3px', gap: '2px' }}>
+              <div className="inv-mode-btns" style={{ display: 'inline-flex', gap: '0.5rem' }}>
                 {[
                   { key: 'inventory', label: 'Bandeos en Inventario' },
                   { key: 'delivered', label: 'Bandeos Entregados' },
@@ -196,10 +196,10 @@ function InventoryStatus() {
                     key={btn.key}
                     onClick={() => setViewMode(v => v === btn.key ? null : btn.key)}
                     style={{
-                      padding: '0.35rem 0.9rem', borderRadius: '999px', border: 'none', cursor: 'pointer',
-                      fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap',
-                      backgroundColor: viewMode === btn.key ? 'white' : 'transparent',
-                      color: viewMode === btn.key ? '#2d3f6e' : 'rgba(255,255,255,0.85)',
+                      padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
+                      fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap',
+                      backgroundColor: viewMode === btn.key ? '#e8a020' : 'transparent',
+                      color: 'white',
                       transition: 'all 0.2s'
                     }}
                   >
