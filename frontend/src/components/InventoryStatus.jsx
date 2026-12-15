@@ -76,7 +76,16 @@ function InventoryStatus() {
   return (
     <div className="inv-status-page" style={{ padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
       <style>{`
+        .inv-mode-btns {
+          position: absolute;
+          left: 52%;
+          transform: translateX(-50%);
+        }
         @media (max-width: 768px) {
+          .inv-mode-btns {
+            position: static;
+            transform: none;
+          }
           .inv-status-page {
             padding-left: 0 !important;
             padding-right: 0 !important;
@@ -176,9 +185,9 @@ function InventoryStatus() {
 
         return (
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-            <div style={{ padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
-              <div style={{ display: 'inline-flex', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: '999px', padding: '3px', gap: '2px' }}>
+              <div className="inv-mode-btns" style={{ display: 'inline-flex', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: '999px', padding: '3px', gap: '2px' }}>
                 {[
                   { key: 'inventory', label: 'Bandeos en Inventario' },
                   { key: 'delivered', label: 'Bandeos Entregados' },
