@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { reportService, API_BASE } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 function Avatar({ member }) {
   const photoUrl = member.profilePicture
@@ -35,6 +36,8 @@ function citySortKey(city) {
 }
 
 function InventoryStatus() {
+  const { user } = useAuth();
+  const canSeeSummary = user?.levelUser === 'Office Manager' || user?.levelUser === 'Inspector' || user?.levelUser === 'admin';
   const [cities, setCities] = useState([]);
   const [models, setModels] = useState([]);
   const [viewModes, setViewModes] = useState({}); // { [city]: 'inventory' | 'delivered' | undefined }
@@ -170,6 +173,122 @@ function InventoryStatus() {
           No hay datos de inventario disponibles
         </div>
       )}
+
+      {/* Resumen General: una fila por ciudad (solo Office Manager / Inspector) */}
+      {canSeeSummary && visibleCities.length > 0 && (() => {
+        const summaryKey = '__general__';
+        const viewMode = viewModes[summaryKey] || null;
+        const byModelKey = viewMode === 'delivered' ? 'deliveredByModel' : 'inventoryByModel';
+        // agregar miembros por ciudad
+        const cityRows = visibleCities.map(({ city, members }) => {
+          const agg = { city, assigned: 0, delivered: 0, total: 0, inventoryByModel: {}, deliveredByModel: {} };
+          members.forEach(m => {
+            agg.assigned += m.assigned;
+            agg.delivered += m.delivered;
+            agg.total += m.total;
+            ['inventoryByModel', 'deliveredByModel'].forEach(key => {
+              Object.entries(m[key] || {}).forEach(([modelId, qty]) => {
+                agg[key][modelId] = (agg[key][modelId] || 0) + qty;
+              });
+            });
+          });
+          return agg;
+        });
+        const rowTotal = (r) => models.reduce((sum, mod) => sum + (r[byModelKey]?.[mod.id] || 0), 0);
+        const grand = cityRows.reduce((acc, r) => ({
+          assigned: acc.assigned + r.assigned,
+          delivered: acc.delivered + r.delivered,
+          total: acc.total + r.total,
+          mode: acc.mode + rowTotal(r),
+        }), { assigned: 0, delivered: 0, total: 0, mode: 0 });
+
+        return (
+          <div className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Resumen General</h3>
+              <div className="inv-mode-btns" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.82rem', opacity: 0.85 }}>Filtro:</span>
+                {[
+                  { key: 'inventory', label: 'En Inventario' },
+                  { key: 'delivered', label: 'Entregados' },
+                ].map(btn => (
+                  <button
+                    key={btn.key}
+                    onClick={() => setViewModes(prev => ({
+                      ...prev,
+                      [summaryKey]: prev[summaryKey] === btn.key ? null : btn.key,
+                    }))}
+                    style={{
+                      padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
+                      fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap',
+                      backgroundColor: viewMode === btn.key ? '#e8a020' : 'transparent',
+                      color: 'white',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
+              <span style={{ fontSize: '0.85rem', opacity: 0.9, display: 'inline-block', minWidth: '410px', textAlign: 'right', flexShrink: 0 }}>
+                {viewMode === null
+                  ? <>Total general: {grand.assigned} asignados · {grand.delivered} entregados · {grand.total} total</>
+                  : <>Total general: <strong>{grand.mode}</strong> {viewMode === 'inventory' ? 'en inventario' : 'entregados'}</>}
+              </span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
+                <colgroup>
+                  <col style={{ width: viewMode === null ? '34%' : '22%' }} />
+                  {viewMode === null
+                    ? <><col style={{ width: '18%' }} /><col style={{ width: '18%' }} /></>
+                    : models.map(mod => <col key={mod.id} />)}
+                  <col style={{ width: '80px' }} />
+                </colgroup>
+                <thead>
+                  <tr style={{ backgroundColor: '#f8f9fb', borderBottom: '2px solid #e9ecef' }}>
+                    <th style={thStyle}>Ciudad</th>
+                    {viewMode === null ? (
+                      <>
+                        <th style={thCenter}>Bandeos Asignados</th>
+                        <th style={thCenter}>Bandeos Entregados</th>
+                      </>
+                    ) : models.map(mod => (
+                      <th key={mod.id} style={{ ...thCenter, fontSize: '0.78rem' }}>{mod.name}</th>
+                    ))}
+                    <th style={thCenter}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cityRows.map(r => (
+                    <tr key={r.city} style={{ borderBottom: '1px solid #f0f0f0' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f8f9fb'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}>
+                      <td style={{ padding: '0.6rem 1.25rem', color: '#333', fontWeight: 600 }}>{r.city}</td>
+                      {viewMode === null ? (
+                        <>
+                          <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{r.assigned}</td>
+                          <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{r.delivered}</td>
+                        </>
+                      ) : models.map(mod => {
+                        const qty = r[byModelKey]?.[mod.id] || 0;
+                        return (
+                          <td key={mod.id} style={{ padding: '0.6rem 0.75rem', textAlign: 'center', color: qty ? '#333' : '#ccc' }}>
+                            {qty || '—'}
+                          </td>
+                        );
+                      })}
+                      <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>
+                        {viewMode === null ? r.total : rowTotal(r)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {visibleCities.map(({ city, members }) => {
         const viewMode = viewModes[city] || null;
