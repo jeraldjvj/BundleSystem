@@ -190,21 +190,6 @@ function StoreDetailModal({ store, week, onClose }) {
 
         {/* Cuerpo: detalle + share */}
         <div style={{ display: 'flex', overflow: 'hidden', flex: 1, minHeight: 0, position: 'relative' }}>
-          {/* Pestana vertical para abrir Share en celular */}
-          <button
-            className={`capa-share-tab${shareOpen ? ' open' : ''}`}
-            onClick={() => setShareOpen(o => !o)}
-            style={{
-              writingMode: 'vertical-rl', textOrientation: 'mixed',
-              padding: '0.9rem 0.4rem', border: 'none', cursor: 'pointer',
-              backgroundColor: shareOpen ? '#e8a020' : '#2d3f6e', color: 'white',
-              fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
-              borderRadius: '8px 0 0 8px', boxShadow: '-2px 2px 8px rgba(0,0,0,0.25)',
-              transition: 'background-color 0.3s'
-            }}
-          >
-            SHARE POR MARCA
-          </button>
           {/* Detalle como lo subió el promotor */}
           <div style={{ flex: '1 1 420px', overflowY: 'auto', padding: '1rem', minWidth: 0, minHeight: 0 }}>
             {error && <div style={{ padding: '0.75rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.85rem' }}>{error}</div>}
@@ -277,6 +262,20 @@ function StoreDetailModal({ store, week, onClose }) {
             flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
             overflowY: 'auto', padding: '1rem', minHeight: 0
           }}>
+            {/* Pestana vertical pegada al borde izquierdo del panel (celular) */}
+            <button
+              className="capa-share-tab"
+              onClick={() => setShareOpen(o => !o)}
+              style={{
+                writingMode: 'vertical-rl', textOrientation: 'mixed',
+                padding: '0.9rem 0.4rem', border: 'none', cursor: 'pointer',
+                backgroundColor: shareOpen ? '#e8a020' : '#2d3f6e', color: 'white',
+                fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
+                borderRadius: '8px 0 0 8px', boxShadow: '-2px 2px 8px rgba(0,0,0,0.25)'
+              }}
+            >
+              SHARE POR MARCA
+            </button>
             <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: '#1a2340', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Share por marca
             </h4>
@@ -654,12 +653,7 @@ function CapaReport() {
             display: block;
             position: absolute;
             top: 0.9rem;
-            right: 0;
-            z-index: 30;
-            transition: right 0.3s ease;
-          }
-          .capa-share-tab.open {
-            right: 85%;
+            right: 100%;
           }
           .capa-share-panel {
             position: absolute;
@@ -668,7 +662,7 @@ function CapaReport() {
             right: 0;
             width: 85%;
             z-index: 20;
-            transform: translateX(105%);
+            transform: translateX(100%);
             transition: transform 0.3s ease;
             box-shadow: -6px 0 20px rgba(0,0,0,0.18);
           }
