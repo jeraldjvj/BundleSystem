@@ -607,6 +607,14 @@ function CapaReport() {
     <div className="capa-report-page" style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '1100px' }}>
       <style>{`
         @media (max-width: 640px) {
+          .capa-report-page {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+          }
+          .capa-report-page > div:not(.capa-report-card):not(.capa-report-nopad) {
+            padding-left: 1rem;
+            padding-right: 1rem;
+          }
           .capa-report-card {
             border-radius: 0 !important;
             margin-left: -1rem !important;
