@@ -68,6 +68,7 @@ const CheckCircle = () => (
 
 function StoreDetailModal({ store, week, onClose }) {
   const [entries, setEntries] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [models, setModels] = useState([]);
   const [brandsData, setBrandsData] = useState([]);
   const [error, setError] = useState('');
@@ -188,7 +189,22 @@ function StoreDetailModal({ store, week, onClose }) {
         </div>
 
         {/* Cuerpo: detalle + share */}
-        <div style={{ display: 'flex', overflow: 'hidden', flex: 1, minHeight: 0 }}>
+        <div style={{ display: 'flex', overflow: 'hidden', flex: 1, minHeight: 0, position: 'relative' }}>
+          {/* Pestana vertical para abrir Share en celular */}
+          <button
+            className="capa-share-tab"
+            onClick={() => setShareOpen(o => !o)}
+            style={{
+              position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', zIndex: 30,
+              writingMode: 'vertical-rl', textOrientation: 'mixed',
+              padding: '0.9rem 0.4rem', border: 'none', cursor: 'pointer',
+              backgroundColor: shareOpen ? '#e8a020' : '#2d3f6e', color: 'white',
+              fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
+              borderRadius: '8px 0 0 8px', boxShadow: '-2px 2px 8px rgba(0,0,0,0.25)'
+            }}
+          >
+            SHARE POR MARCA
+          </button>
           {/* Detalle como lo subió el promotor */}
           <div style={{ flex: '1 1 420px', overflowY: 'auto', padding: '1rem', minWidth: 0, minHeight: 0 }}>
             {error && <div style={{ padding: '0.75rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.85rem' }}>{error}</div>}
@@ -257,7 +273,7 @@ function StoreDetailModal({ store, week, onClose }) {
           </div>
 
           {/* Tabla de Share a la derecha */}
-          <div style={{
+          <div className={`capa-share-panel${shareOpen ? ' open' : ''}`} style={{
             flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
             overflowY: 'auto', padding: '1rem', minHeight: 0
           }}>
@@ -630,6 +646,18 @@ function CapaReport() {
             order: 5;
             width: 100%;
             justify-content: flex-end;
+          }
+        }
+        .capa-share-tab { display: none; }
+        @media (max-width: 640px) {
+          .capa-share-tab { display: block; }
+          .capa-share-panel { display: none; }
+          .capa-share-panel.open {
+            display: block;
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            border-left: none;
           }
         }
       `}</style>
