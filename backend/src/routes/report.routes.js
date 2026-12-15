@@ -72,6 +72,43 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
     params
   );
 
+  // Modelos de bandeo presentes en proyectos activos (columnas de la vista por modelo)
+  const [modelRows] = await pool.query(
+    `SELECT DISTINCT bm.bundle_model_id, bm.bundle_name
+     FROM bundle b
+     JOIN project p ON b.project_id = p.project_id
+     JOIN bundle_model bm ON b.bundle_model_id = bm.bundle_model_id
+     WHERE p.status = 'active'
+     ORDER BY bm.bundle_name`
+  );
+
+  // Conteo por usuario y modelo: inventario (available) y entregados, solo proyectos activos
+  const [invByModel] = await pool.query(
+    `SELECT b.user_id, b.bundle_model_id, COUNT(*) AS qty
+     FROM bundle b
+     JOIN project p ON b.project_id = p.project_id
+     WHERE b.status = 'available' AND p.status = 'active'
+     GROUP BY b.user_id, b.bundle_model_id`
+  );
+  const [delByModel] = await pool.query(
+    `SELECT bd.user_id, b.bundle_model_id, COUNT(*) AS qty
+     FROM bundle_delivered bd
+     JOIN bundle b ON bd.bundle_id = b.bundle_id
+     JOIN project p ON b.project_id = p.project_id
+     WHERE p.status = 'active'
+     GROUP BY bd.user_id, b.bundle_model_id`
+  );
+  const toNestedMap = (rows2) => {
+    const map = {};
+    rows2.forEach((r) => {
+      if (!map[r.user_id]) map[r.user_id] = {};
+      map[r.user_id][r.bundle_model_id] = Number(r.qty);
+    });
+    return map;
+  };
+  const invMap = toNestedMap(invByModel);
+  const delMap = toNestedMap(delByModel);
+
   // Agrupar por ciudad: primero los City Managers, luego su equipo de Field Force
   const cities = {};
   for (const r of rows) {
@@ -87,6 +124,8 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
       assigned: Number(r.assigned),
       delivered: Number(r.delivered),
       total: Number(r.assigned) + Number(r.delivered),
+      inventoryByModel: invMap[r.user_id] || {},
+      deliveredByModel: delMap[r.user_id] || {},
     });
   }
 
@@ -98,7 +137,10 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
     return { city, members: [...managers, ...fieldForce] };
   }).sort((a, b) => a.city.localeCompare(b.city));
 
-  res.json(result);
+  res.json({
+    models: modelRows.map((m) => ({ id: m.bundle_model_id, name: m.bundle_name })),
+    cities: result,
+  });
 }));
 
 router.get('/eventual-status', asyncHandler(async (req, res) => {

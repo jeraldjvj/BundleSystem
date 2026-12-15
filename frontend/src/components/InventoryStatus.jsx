@@ -36,6 +36,8 @@ function citySortKey(city) {
 
 function InventoryStatus() {
   const [cities, setCities] = useState([]);
+  const [models, setModels] = useState([]);
+  const [viewMode, setViewMode] = useState(null); // null = vista general (asignados/entregados)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedCities, setSelectedCities] = useState(null);
@@ -45,8 +47,10 @@ function InventoryStatus() {
     (async () => {
       try {
         const response = await reportService.getInventoryStatus();
-        const sorted = [...response.data].sort((a, b) => citySortKey(a.city) - citySortKey(b.city) || a.city.localeCompare(b.city));
+        const payload = Array.isArray(response.data) ? { models: [], cities: response.data } : response.data;
+        const sorted = [...payload.cities].sort((a, b) => citySortKey(a.city) - citySortKey(b.city) || a.city.localeCompare(b.city));
         setCities(sorted);
+        setModels(payload.models || []);
       } catch (err) {
         setError('Error al cargar el estatus de inventario: ' + err.message);
       } finally {
@@ -161,6 +165,9 @@ function InventoryStatus() {
       )}
 
       {visibleCities.map(({ city, members }) => {
+        const byModelKey = viewMode === 'delivered' ? 'deliveredByModel' : 'inventoryByModel';
+        const memberTotal = (m) => models.reduce((sum, mod) => sum + (m[byModelKey]?.[mod.id] || 0), 0);
+        const cityModeTotal = members.reduce((sum, m) => sum + memberTotal(m), 0);
         const cityTotals = members.reduce((acc, m) => ({
           assigned: acc.assigned + m.assigned,
           delivered: acc.delivered + m.delivered,
@@ -171,25 +178,54 @@ function InventoryStatus() {
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
+              <div style={{ display: 'inline-flex', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: '999px', padding: '3px', gap: '2px' }}>
+                {[
+                  { key: 'inventory', label: 'Bandeos en Inventario' },
+                  { key: 'delivered', label: 'Bandeos Entregados' },
+                ].map(btn => (
+                  <button
+                    key={btn.key}
+                    onClick={() => setViewMode(v => v === btn.key ? null : btn.key)}
+                    style={{
+                      padding: '0.35rem 0.9rem', borderRadius: '999px', border: 'none', cursor: 'pointer',
+                      fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap',
+                      backgroundColor: viewMode === btn.key ? 'white' : 'transparent',
+                      color: viewMode === btn.key ? '#2d3f6e' : 'rgba(255,255,255,0.85)',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
               <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>
-                Total ciudad: {cityTotals.assigned} asignados · {cityTotals.delivered} entregados · {cityTotals.total} total
+                {viewMode === null
+                  ? <>Total ciudad: {cityTotals.assigned} asignados · {cityTotals.delivered} entregados · {cityTotals.total} total</>
+                  : <>Total ciudad: <strong>{cityModeTotal}</strong> {viewMode === 'inventory' ? 'en inventario' : 'entregados'}</>}
               </span>
             </div>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
                 <colgroup>
-                  <col style={{ width: '90px' }} />
-                  <col style={{ width: '40%' }} />
-                  <col style={{ width: '18%' }} />
-                  <col style={{ width: '18%' }} />
-                  <col />
+                  <col style={{ width: '70px' }} />
+                  <col style={{ width: viewMode === null ? '40%' : '26%' }} />
+                  {viewMode === null
+                    ? <><col style={{ width: '18%' }} /><col style={{ width: '18%' }} /></>
+                    : models.map(mod => <col key={mod.id} />)}
+                  <col style={{ width: '80px' }} />
                 </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: '#f8f9fb', borderBottom: '2px solid #e9ecef' }}>
                     <th style={thCenter}>Foto</th>
                     <th style={thStyle}>Nombre</th>
-                    <th style={thCenter}>Bandeos Asignados</th>
-                    <th style={thCenter}>Bandeos Entregados</th>
+                    {viewMode === null ? (
+                      <>
+                        <th style={thCenter}>Bandeos Asignados</th>
+                        <th style={thCenter}>Bandeos Entregados</th>
+                      </>
+                    ) : models.map(mod => (
+                      <th key={mod.id} style={{ ...thCenter, fontSize: '0.78rem' }}>{mod.name}</th>
+                    ))}
                     <th style={thCenter}>Total</th>
                   </tr>
                 </thead>
@@ -208,9 +244,22 @@ function InventoryStatus() {
                           {displayName}
                           {isManager && <span style={{ color: '#5470c6', fontWeight: 500 }}> (Warehouse)</span>}
                         </td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{m.assigned}</td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{m.delivered}</td>
-                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>{m.total}</td>
+                        {viewMode === null ? (
+                          <>
+                            <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{m.assigned}</td>
+                            <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#333' }}>{m.delivered}</td>
+                          </>
+                        ) : models.map(mod => {
+                          const qty = m[byModelKey]?.[mod.id] || 0;
+                          return (
+                            <td key={mod.id} style={{ padding: '0.6rem 0.75rem', textAlign: 'center', color: qty ? '#333' : '#ccc' }}>
+                              {qty || '—'}
+                            </td>
+                          );
+                        })}
+                        <td style={{ padding: '0.6rem 1.25rem', textAlign: 'center', color: '#1a2340', fontWeight: 600 }}>
+                          {viewMode === null ? m.total : memberTotal(m)}
+                        </td>
                       </tr>
                     );
                   })}
