@@ -205,7 +205,7 @@ function InventoryStatus() {
         return (
           <div className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Resumen General</h3>
+              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>General</h3>
               <div className="inv-mode-btns" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.82rem', opacity: 0.85 }}>Filtro:</span>
                 {[
