@@ -37,7 +37,7 @@ function citySortKey(city) {
 function InventoryStatus() {
   const [cities, setCities] = useState([]);
   const [models, setModels] = useState([]);
-  const [viewMode, setViewMode] = useState(null); // null = vista general (asignados/entregados)
+  const [viewModes, setViewModes] = useState({}); // { [city]: 'inventory' | 'delivered' | undefined }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedCities, setSelectedCities] = useState(null);
@@ -174,6 +174,7 @@ function InventoryStatus() {
       )}
 
       {visibleCities.map(({ city, members }) => {
+        const viewMode = viewModes[city] || null;
         const byModelKey = viewMode === 'delivered' ? 'deliveredByModel' : 'inventoryByModel';
         const memberTotal = (m) => models.reduce((sum, mod) => sum + (m[byModelKey]?.[mod.id] || 0), 0);
         const cityModeTotal = members.reduce((sum, m) => sum + memberTotal(m), 0);
@@ -187,14 +188,18 @@ function InventoryStatus() {
           <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
-              <div className="inv-mode-btns" style={{ display: 'inline-flex', gap: '0.5rem' }}>
+              <div className="inv-mode-btns" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.82rem', opacity: 0.85 }}>Filtro:</span>
                 {[
-                  { key: 'inventory', label: 'Bandeos en Inventario' },
-                  { key: 'delivered', label: 'Bandeos Entregados' },
+                  { key: 'inventory', label: 'En Inventario' },
+                  { key: 'delivered', label: 'Entregados' },
                 ].map(btn => (
                   <button
                     key={btn.key}
-                    onClick={() => setViewMode(v => v === btn.key ? null : btn.key)}
+                    onClick={() => setViewModes(prev => ({
+                      ...prev,
+                      [city]: prev[city] === btn.key ? null : btn.key,
+                    }))}
                     style={{
                       padding: '0.25rem 0.8rem', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', cursor: 'pointer',
                       fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap',
