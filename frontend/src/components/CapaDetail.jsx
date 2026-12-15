@@ -15,9 +15,14 @@ function formatDate(dateValue) {
   if (!dateValue) return '—';
   const d = new Date(dateValue);
   if (isNaN(d)) return String(dateValue).slice(0, 10);
-  const fecha = d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return `${fecha} ${hora}`;
+  return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function formatTime(dateValue) {
+  if (!dateValue) return '—';
+  const d = new Date(dateValue);
+  if (isNaN(d)) return '—';
+  return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
 function CapaDetail() {
@@ -210,6 +215,7 @@ function CapaDetail() {
     { key: 'cantidad', label: 'Cantidad de Ventas', value: r => r.qtySales },
     { key: 'semana', label: 'Semana', value: r => r.week },
     { key: 'fecha', label: 'Fecha', value: r => formatDate(r.date) },
+    { key: 'hora', label: 'Hora', value: r => formatTime(r.date) },
   ];
 
   const filteredRecords = records.filter(r =>
@@ -345,6 +351,7 @@ function CapaDetail() {
                   <td style={tdStyle}>{row.qtySales}</td>
                   <td style={tdStyle}>{row.week}</td>
                   <td style={tdStyle}>{formatDate(row.date)}</td>
+                  <td style={tdStyle}>{formatTime(row.date)}</td>
                   {!readOnly && (
                   <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <button
