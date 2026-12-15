@@ -649,6 +649,12 @@ function CapaReport() {
             justify-content: flex-end;
           }
         }
+        @media (max-width: 640px) {
+          .capa-week-select {
+            margin-left: auto;
+            display: block;
+          }
+        }
         .capa-share-tab { display: none; }
         .capa-share-wrap { display: contents; }
         @media (max-width: 640px) {
@@ -688,6 +694,7 @@ function CapaReport() {
           </p>
         </div>
         <select
+          className="capa-week-select"
           value={`W${weekInfo.week}-${weekInfo.isoYear}`}
           onChange={(e) => selectWeek(e.target.value)}
           style={{
