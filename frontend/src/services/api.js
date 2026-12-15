@@ -183,6 +183,7 @@ export const capaDatabaseService = {
   saveWeekly: (data) => api.post('/capa-database/weekly', data),
   updateCapaRecord: (id, data) => api.patch(`/capa-database/${id}`, data),
   deleteCapaRecord: (id) => api.delete(`/capa-database/${id}`),
+  importRows: (rows) => api.post('/capa-database/import', { rows }),
   getCapaReport: (week) => api.get('/capa-database/report', { params: { week } }),
   getAvailableWeeks: () => api.get('/capa-database/weeks'),
 };

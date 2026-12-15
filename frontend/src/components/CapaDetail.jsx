@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import * as XLSX from 'xlsx-js-style';
 import { capaDatabaseService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -14,7 +14,9 @@ function formatDate(dateValue) {
   if (!dateValue) return '—';
   const d = new Date(dateValue);
   if (isNaN(d)) return String(dateValue).slice(0, 10);
-  return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const fecha = d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  return `${fecha} ${hora}`;
 }
 
 function CapaDetail() {
@@ -28,10 +30,14 @@ function CapaDetail() {
   const [activeFilter, setActiveFilter] = useState(null);
   const [editingRecord, setEditingRecord] = useState(null);
   const [deletingRecord, setDeletingRecord] = useState(null);
-  const [editForm, setEditForm] = useState({ qty_sales: '', week: '', date: '' });
+  const [editForm, setEditForm] = useState({ qty_sales: '', week: '' });
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState('');
+  const fileInputRef = useRef(null);
+  const [importData, setImportData] = useState(null); // { rows, rowErrors }
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   const load = async () => {
     try {
@@ -161,11 +167,8 @@ function CapaDetail() {
   };
 
   const openEditForm = (row) => {
-    const d = new Date(row.date);
-    const p = (n) => String(n).padStart(2, '0');
-    const dateStr = isNaN(d) ? String(row.date).slice(0, 10) : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     setEditingRecord(row);
-    setEditForm({ qty_sales: row.qtySales, week: row.week, date: dateStr });
+    setEditForm({ qty_sales: row.qtySales, week: row.week });
     setFormError('');
   };
 
@@ -177,7 +180,6 @@ function CapaDetail() {
       await capaDatabaseService.updateCapaRecord(editingRecord.capaDatabaseId, {
         qty_sales: parseInt(editForm.qty_sales),
         week: parseInt(editForm.week),
-        date: editForm.date,
       });
       setEditingRecord(null);
       load();
@@ -198,6 +200,83 @@ function CapaDetail() {
       alert('Error al eliminar el registro: ' + (err.response?.data?.error || err.message));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const normalizeHeader = (h) => String(h || '').trim().toLowerCase();
+
+  const parseImportFile = async (file) => {
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+      if (!aoa.length) { alert('El archivo está vacío'); return; }
+      const headers = aoa[0].map(normalizeHeader);
+      const col = (...names) => names.map(n => headers.indexOf(n)).find(i => i >= 0);
+      const cStore = col('store code', 'store_code', 'codigo de tienda');
+      const cBrand = col('marca', 'brand');
+      const cModel = col('modelo', 'model');
+      const cQty = col('cantidad de ventas', 'cantidad', 'qty');
+      const cWeek = col('semana', 'week');
+      const cDate = col('fecha', 'date');
+      if ([cStore, cBrand, cModel, cQty, cWeek, cDate].some(c => c === undefined || c < 0)) {
+        alert('El archivo no tiene las columnas requeridas. Se necesitan: Store Code, Marca, Modelo, Cantidad de Ventas, Semana, Fecha');
+        return;
+      }
+      const rows = [];
+      const rowErrors = [];
+      const pad = (n) => String(n).padStart(2, '0');
+      const toDateStr = (v) => {
+        if (!v) return null;
+        // XLSX con raw:false entrega texto; aceptar dd/mm/yyyy o yyyy-mm-dd
+        const str = String(v).trim().slice(0, 10);
+        let m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return str;
+        m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+        return null;
+      };
+      aoa.slice(1).forEach((r, idx) => {
+        if (r.every(c => String(c).trim() === '')) return;
+        const rowNum = idx + 2;
+        const weekM = String(r[cWeek]).match(/(\d{1,2})/);
+        const row = {
+          store_code: String(r[cStore]).trim(),
+          brand_name: String(r[cBrand]).trim(),
+          model_name: String(r[cModel]).trim(),
+          qty_sales: parseInt(r[cQty], 10),
+          week: weekM ? parseInt(weekM[1], 10) : NaN,
+          date: toDateStr(r[cDate]),
+        };
+        const problems = [];
+        if (!row.store_code) problems.push('sin store code');
+        if (!row.model_name) problems.push('sin modelo');
+        if (!Number.isInteger(row.qty_sales) || row.qty_sales < 0) problems.push('cantidad inválida');
+        if (!Number.isInteger(row.week) || row.week < 1 || row.week > 53) problems.push('semana inválida');
+        if (!row.date) problems.push('fecha inválida');
+        if (problems.length) rowErrors.push({ row: rowNum, reason: problems.join(', ') });
+        else rows.push(row);
+      });
+      if (!rows.length) { alert('No se encontraron filas válidas para importar'); return; }
+      setImportResult(null);
+      setImportData({ rows, rowErrors, fileName: file.name });
+    } catch (err) {
+      alert('Error al leer el archivo: ' + err.message);
+    }
+  };
+
+  const handleImportConfirm = async () => {
+    setImporting(true);
+    try {
+      const res = await capaDatabaseService.importRows(importData.rows);
+      setImportResult(res.data);
+      setImportData(null);
+      load();
+    } catch (err) {
+      alert('Error al importar: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -267,6 +346,35 @@ function CapaDetail() {
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredRecords.length} de {records.length} registro(s)</p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {!readOnly && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) parseImportFile(f);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                title="Importar registros de semanas anteriores desde un archivo .xlsx"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                  padding: '0.55rem 1.1rem', borderRadius: '10px', cursor: 'pointer',
+                  fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#2d3f6e', color: 'white', border: '1px solid #2d3f6e'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Importar datos
+              </button>
+            </>
+          )}
           {[
             { label: 'Exportar datos', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
             { label: 'Exportar CAPA por Tienda', action: exportByStore, title: 'Exportar totales por tienda y marca' },
@@ -443,17 +551,9 @@ function CapaDetail() {
                   style={INPUT_STYLE}
                 />
               </div>
-              <div style={{ marginBottom: '1.5rem' }}>
-                <label htmlFor="date" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold', fontSize: '0.9rem' }}>Fecha: *</label>
-                <input
-                  type="date"
-                  id="date"
-                  value={editForm.date}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, date: e.target.value }))}
-                  required
-                  style={INPUT_STYLE}
-                />
-              </div>
+              <p style={{ margin: '0 0 1rem', color: '#999', fontSize: '0.78rem' }}>
+                La fecha del registro se actualizará automáticamente al guardar.
+              </p>
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button
                   type="button"
@@ -520,6 +620,89 @@ function CapaDetail() {
                 {deleting ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Modal de confirmacion de importacion */}
+      {importData && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '1.75rem', maxWidth: '460px', width: '100%', boxShadow: '0 10px 40px rgba(0,0,0,0.2)', maxHeight: '85vh', overflowY: 'auto' }}>
+            <h3 style={{ margin: '0 0 0.5rem', color: '#1a2340' }}>Importar datos de CAPA</h3>
+            <p style={{ margin: '0 0 1rem', color: '#666', fontSize: '0.88rem' }}>
+              Archivo: <strong>{importData.fileName}</strong>
+            </p>
+            <div style={{ backgroundColor: '#f0f7f0', border: '1px solid #c9e6c9', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.88rem', color: '#2c6e31' }}>
+              <strong>{importData.rows.length}</strong> filas válidas listas para importar
+            </div>
+            {importData.rowErrors.length > 0 && (
+              <div style={{ backgroundColor: '#fdf3e7', border: '1px solid #f0d9b5', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.82rem', color: '#8a5a1e', maxHeight: '140px', overflowY: 'auto' }}>
+                <strong>{importData.rowErrors.length} filas omitidas</strong> por datos incompletos:
+                <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.2rem' }}>
+                  {importData.rowErrors.slice(0, 20).map(e => (
+                    <li key={e.row}>Fila {e.row}: {e.reason}</li>
+                  ))}
+                  {importData.rowErrors.length > 20 && <li>...y {importData.rowErrors.length - 20} más</li>}
+                </ul>
+              </div>
+            )}
+            <p style={{ margin: '0 0 1.25rem', color: '#888', fontSize: '0.8rem' }}>
+              Los registros que ya existan (misma tienda, semana, año y modelo) se actualizarán; los demás se crearán como nuevos.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button
+                onClick={() => setImportData(null)}
+                disabled={importing}
+                style={{ flex: 1, padding: '0.75rem', backgroundColor: 'white', color: '#555', border: '1px solid #ddd', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleImportConfirm}
+                disabled={importing}
+                style={{ flex: 1, padding: '0.75rem', backgroundColor: '#2d3f6e', color: 'white', border: 'none', borderRadius: '10px', cursor: importing ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
+              >
+                {importing ? 'Importando...' : 'Importar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de resultado de importacion */}
+      {importResult && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '1.75rem', maxWidth: '460px', width: '100%', boxShadow: '0 10px 40px rgba(0,0,0,0.2)', maxHeight: '85vh', overflowY: 'auto' }}>
+            <h3 style={{ margin: '0 0 1rem', color: '#1a2340' }}>Resultado de la importación</h3>
+            <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem' }}>
+              <div style={{ flex: 1, backgroundColor: '#f0f7f0', borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
+                <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#2c6e31' }}>{importResult.inserted}</div>
+                <div style={{ fontSize: '0.78rem', color: '#666' }}>nuevos</div>
+              </div>
+              <div style={{ flex: 1, backgroundColor: '#eef2fb', borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
+                <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#2d3f6e' }}>{importResult.updated}</div>
+                <div style={{ fontSize: '0.78rem', color: '#666' }}>actualizados</div>
+              </div>
+              <div style={{ flex: 1, backgroundColor: importResult.errors.length ? '#fdecea' : '#f5f5f5', borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
+                <div style={{ fontSize: '1.4rem', fontWeight: 700, color: importResult.errors.length ? '#c0392b' : '#999' }}>{importResult.errors.length}</div>
+                <div style={{ fontSize: '0.78rem', color: '#666' }}>con error</div>
+              </div>
+            </div>
+            {importResult.errors.length > 0 && (
+              <div style={{ backgroundColor: '#fdecea', border: '1px solid #f5c6c0', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.82rem', color: '#8a2921', maxHeight: '180px', overflowY: 'auto' }}>
+                <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+                  {importResult.errors.slice(0, 30).map((e, i) => (
+                    <li key={i}>Fila {e.row}: {e.reason}</li>
+                  ))}
+                  {importResult.errors.length > 30 && <li>...y {importResult.errors.length - 30} más</li>}
+                </ul>
+              </div>
+            )}
+            <button
+              onClick={() => setImportResult(null)}
+              style={{ width: '100%', padding: '0.75rem', backgroundColor: '#2d3f6e', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}

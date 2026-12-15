@@ -51,6 +51,11 @@ export const capaDatabaseController = {
     res.status(204).send();
   },
 
+  async importRows(req, res) {
+    const result = await capaDatabaseRepository.bulkImport(req.body.rows, req.user.userId);
+    res.json(result);
+  },
+
   async saveWeekly(req, res) {
     const { capa_stores_id, week, date, entries } = req.body;
     await assertStoreAccess(Number(capa_stores_id), req.user);

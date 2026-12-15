@@ -92,13 +92,13 @@ export const capaDatabaseRepository = {
         const existingId = existingByModel.get(Number(entry.brand_model_id));
         if (existingId) {
           await connection.query(
-            'UPDATE capa_database SET qty_sales = ?, date = ?, year = ?, user_id = ? WHERE capa_database_id = ?',
-            [entry.qty_sales, date, isoYearFromDate(date), userId, existingId],
+            'UPDATE capa_database SET qty_sales = ?, date = NOW(), year = ?, user_id = ? WHERE capa_database_id = ?',
+            [entry.qty_sales, isoYearFromDate(date), userId, existingId],
           );
         } else {
           await connection.query(
-            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, date, week, isoYearFromDate(date), userId],
+            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year, user_id) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?)',
+            [idCounter, entry.brand_model_id, capaStoresId, entry.qty_sales, week, isoYearFromDate(date), userId],
           );
           idCounter += 1;
         }
@@ -118,19 +118,16 @@ export const capaDatabaseRepository = {
   },
 
   async update(capaDatabaseId, data) {
-    const fields = ['qty_sales', 'week', 'date'].filter((f) => data[f] !== undefined);
+    const fields = ['qty_sales', 'week'].filter((f) => data[f] !== undefined);
     const values = fields.map((f) => data[f]);
-    if (data.date !== undefined) {
-      fields.push('year');
-      values.push(isoYearFromDate(data.date));
-    }
-    if (fields.length) {
-      const [result] = await pool.query(
-        `UPDATE capa_database SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE capa_database_id = ?`,
-        [...values, capaDatabaseId],
-      );
-      if (result.affectedRows === 0) return null;
-    }
+    const sets = fields.map((f) => `${f} = ?`);
+    // la fecha siempre refleja el momento de la ultima actualizacion
+    sets.push('date = NOW()');
+    const [result] = await pool.query(
+      `UPDATE capa_database SET ${sets.join(', ')} WHERE capa_database_id = ?`,
+      [...values, capaDatabaseId],
+    );
+    if (result.affectedRows === 0) return null;
     return this.findById(capaDatabaseId);
   },
 
@@ -192,6 +189,79 @@ export const capaDatabaseRepository = {
       }
     });
     return [...byStore.values()].map((entry) => ({ ...entry, hasData: Object.keys(entry.brands).length > 0 }));
+  },
+
+  async bulkImport(rows, userId) {
+    // mapas de resolucion en memoria
+    const [storeRows] = await pool.query('SELECT capa_stores_id, store_code FROM capa_stores');
+    const storeByCode = new Map();
+    storeRows.forEach((r) => {
+      // si hay varias asignaciones para el mismo store_code, se usa la mas reciente (mayor id)
+      const key = String(r.store_code).trim().toLowerCase();
+      if (!storeByCode.has(key) || Number(r.capa_stores_id) > Number(storeByCode.get(key))) {
+        storeByCode.set(key, Number(r.capa_stores_id));
+      }
+    });
+    const [modelRows] = await pool.query(
+      `SELECT bm.brand_model_id, bm.brand_model_name, b.brand_name
+       FROM brand_model bm JOIN brand b ON bm.brand_id = b.brand_id`,
+    );
+    const modelByName = new Map();
+    modelRows.forEach((r) => {
+      const key = `${r.brand_name.trim().toLowerCase()}|${r.brand_model_name.trim().toLowerCase()}`;
+      modelByName.set(key, Number(r.brand_model_id));
+    });
+
+    const result = { inserted: 0, updated: 0, errors: [] };
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [[{ nextId }]] = await connection.query(
+        'SELECT COALESCE(MAX(capa_database_id), 0) + 1 AS nextId FROM capa_database FOR UPDATE',
+      );
+      let idCounter = Number(nextId);
+      for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        const rowNum = i + 2; // +2: fila de encabezado + indice base 1 en excel
+        const capaStoresId = storeByCode.get(row.store_code.trim().toLowerCase());
+        if (!capaStoresId) {
+          result.errors.push({ row: rowNum, reason: `Tienda no encontrada en CAPA: ${row.store_code}` });
+          continue;
+        }
+        const modelKey = `${row.brand_name.trim().toLowerCase()}|${row.model_name.trim().toLowerCase()}`;
+        const brandModelId = modelByName.get(modelKey);
+        if (!brandModelId) {
+          result.errors.push({ row: rowNum, reason: `Modelo no encontrado: ${row.brand_name} ${row.model_name}` });
+          continue;
+        }
+        const year = isoYearFromDate(row.date);
+        const [existing] = await connection.query(
+          'SELECT capa_database_id FROM capa_database WHERE capa_stores_id = ? AND week = ? AND year = ? AND brand_model_id = ? LIMIT 1',
+          [capaStoresId, row.week, year, brandModelId],
+        );
+        if (existing.length) {
+          await connection.query(
+            'UPDATE capa_database SET qty_sales = ?, date = NOW(), user_id = ? WHERE capa_database_id = ?',
+            [row.qty_sales, userId, existing[0].capa_database_id],
+          );
+          result.updated += 1;
+        } else {
+          await connection.query(
+            'INSERT INTO capa_database (capa_database_id, brand_model_id, capa_stores_id, qty_sales, date, week, year, user_id) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?)',
+            [idCounter, brandModelId, capaStoresId, row.qty_sales, row.week, year, userId],
+          );
+          idCounter += 1;
+          result.inserted += 1;
+        }
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+    return result;
   },
 
   async findAll() {
