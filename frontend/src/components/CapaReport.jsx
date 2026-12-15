@@ -192,15 +192,15 @@ function StoreDetailModal({ store, week, onClose }) {
         <div style={{ display: 'flex', overflow: 'hidden', flex: 1, minHeight: 0, position: 'relative' }}>
           {/* Pestana vertical para abrir Share en celular */}
           <button
-            className="capa-share-tab"
+            className={`capa-share-tab${shareOpen ? ' open' : ''}`}
             onClick={() => setShareOpen(o => !o)}
             style={{
-              position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', zIndex: 30,
               writingMode: 'vertical-rl', textOrientation: 'mixed',
               padding: '0.9rem 0.4rem', border: 'none', cursor: 'pointer',
               backgroundColor: shareOpen ? '#e8a020' : '#2d3f6e', color: 'white',
               fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
-              borderRadius: '8px 0 0 8px', boxShadow: '-2px 2px 8px rgba(0,0,0,0.25)'
+              borderRadius: '8px 0 0 8px', boxShadow: '-2px 2px 8px rgba(0,0,0,0.25)',
+              transition: 'background-color 0.3s'
             }}
           >
             SHARE POR MARCA
@@ -650,14 +650,30 @@ function CapaReport() {
         }
         .capa-share-tab { display: none; }
         @media (max-width: 640px) {
-          .capa-share-tab { display: block; }
-          .capa-share-panel { display: none; }
-          .capa-share-panel.open {
+          .capa-share-tab {
             display: block;
             position: absolute;
-            inset: 0;
+            top: 0.9rem;
+            right: 0;
+            z-index: 30;
+            transition: right 0.3s ease;
+          }
+          .capa-share-tab.open {
+            right: 85%;
+          }
+          .capa-share-panel {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            width: 85%;
             z-index: 20;
-            border-left: none;
+            transform: translateX(105%);
+            transition: transform 0.3s ease;
+            box-shadow: -6px 0 20px rgba(0,0,0,0.18);
+          }
+          .capa-share-panel.open {
+            transform: translateX(0);
           }
         }
       `}</style>
