@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as XLSX from 'xlsx-js-style';
 import JSZip from 'jszip';
-import { capaDatabaseService, capaStoreService, brandService } from '../services/api';
+import { capaDatabaseService, capaStoreService, brandService, brandModelService } from '../services/api';
 
 function CapaImport({ onImportComplete, onCancel }) {
   const [file, setFile] = useState(null);
@@ -12,18 +12,6 @@ function CapaImport({ onImportComplete, onCancel }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [finished, setFinished] = useState(false);
-
-  const pad = (n) => String(n).padStart(2, '0');
-
-  const toDateStr = (v) => {
-    if (!v) return null;
-    const str = String(v).trim().slice(0, 10);
-    let m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (m) return str;
-    m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
-    return null;
-  };
 
   const normalizeHeader = (h) => String(h || '').trim().toLowerCase();
 
@@ -55,9 +43,9 @@ function CapaImport({ onImportComplete, onCancel }) {
         const cModel = col('modelo', 'model');
         const cQty = col('cantidad de ventas', 'cantidad', 'qty');
         const cWeek = col('semana', 'week');
-        const cDate = col('fecha', 'date');
-        if ([cStore, cBrand, cModel, cQty, cWeek, cDate].some(c => c === undefined || c < 0)) {
-          setError('El archivo no tiene las columnas requeridas. Se necesitan: Store Code, Marca, Modelo, Cantidad de Ventas, Semana, Fecha');
+        const cYear = col('año', 'ano', 'year');
+        if ([cStore, cBrand, cModel, cQty, cWeek, cYear].some(c => c === undefined || c < 0)) {
+          setError('El archivo no tiene las columnas requeridas. Se necesitan: Store Code, Marca, Modelo, Cantidad de Ventas, Semana, Año');
           setPreviewData([]);
           return;
         }
@@ -73,14 +61,14 @@ function CapaImport({ onImportComplete, onCancel }) {
             model_name: String(r[cModel]).trim(),
             qty_sales: parseInt(r[cQty], 10),
             week: weekM ? parseInt(weekM[1], 10) : NaN,
-            date: toDateStr(r[cDate]),
+            year: parseInt(r[cYear], 10),
           };
           const problems = [];
           if (!row.store_code) problems.push('sin store code');
           if (!row.model_name) problems.push('sin modelo');
           if (!Number.isInteger(row.qty_sales) || row.qty_sales < 0) problems.push('cantidad inválida');
           if (!Number.isInteger(row.week) || row.week < 1 || row.week > 53) problems.push('semana inválida');
-          if (!row.date) problems.push('fecha inválida');
+          if (!Number.isInteger(row.year) || row.year < 2000 || row.year > 2100) problems.push('año inválido');
           if (problems.length) errs.push({ row: rowNum, reason: problems.join(', ') });
           else rows.push(row);
         });
@@ -130,18 +118,28 @@ function CapaImport({ onImportComplete, onCancel }) {
 
   const downloadTemplate = async () => {
     try {
-      const [storesRes, brandsRes] = await Promise.all([
+      const [storesRes, brandsRes, modelsRes] = await Promise.all([
         capaStoreService.getCapaStores(),
         brandService.getBrands(),
+        brandModelService.getBrandModels(),
       ]);
       const storeCodes = [...new Set(storesRes.data.map(cs => cs.storeCode).filter(Boolean))].sort();
       const brandNames = brandsRes.data.map(b => b.brandName).filter(Boolean);
+      // modelos agrupados por marca (nombre normalizado para rangos: sin espacios)
+      const normBrand = (n) => String(n).trim().replace(/[^A-Za-z0-9]/g, '_');
+      const modelsByBrand = new Map();
+      modelsRes.data.forEach((m) => {
+        if (!m.brandName || !m.brandModelName) return;
+        const key = normBrand(m.brandName).toLowerCase();
+        if (!modelsByBrand.has(key)) modelsByBrand.set(key, []);
+        modelsByBrand.get(key).push(m.brandModelName);
+      });
 
       const ws = XLSX.utils.aoa_to_sheet([
-        ['Store Code', 'Marca', 'Modelo', 'Cantidad de Ventas', 'Semana', 'Fecha'],
-        [storeCodes[0] || 'BO0000000', brandNames[0] || 'Xiaomi', 'REDMI A7 Pro', 5, 49, '2025-12-01'],
+        ['Store Code', 'Marca', 'Modelo', 'Cantidad de Ventas', 'Semana', 'Año'],
+        [storeCodes[0] || 'BO0000000', brandNames[0] || 'Xiaomi', 'REDMI A7 Pro', 5, 49, 2025],
       ]);
-      ws['!cols'] = [{ wch: 16 }, { wch: 14 }, { wch: 26 }, { wch: 18 }, { wch: 10 }, { wch: 14 }];
+      ws['!cols'] = [{ wch: 16 }, { wch: 14 }, { wch: 26 }, { wch: 18 }, { wch: 10 }, { wch: 10 }];
       const headerStyle = {
         fill: { fgColor: { rgb: '2D3F6E' } },
         font: { color: { rgb: 'FFFFFF' }, bold: true, sz: 12 },
@@ -150,11 +148,20 @@ function CapaImport({ onImportComplete, onCancel }) {
       ['A1', 'B1', 'C1', 'D1', 'E1', 'F1'].forEach(c => { ws[c].s = headerStyle; });
       ws['!rows'] = [{ hpt: 24 }];
 
-      // Hoja oculta con las listas para los desplegables
-      const listsData = [['Store Codes', 'Marcas']];
-      const maxLen = Math.max(storeCodes.length, brandNames.length);
+      // Hoja oculta: col A = store codes, col B = marcas, y una columna de modelos por cada marca
+      const brandEntries = brandNames
+        .map(bn => ({ name: bn, norm: normBrand(bn), models: modelsByBrand.get(normBrand(bn).toLowerCase()) || [] }))
+        .filter(e => e.models.length > 0);
+      const headers = ['Store Codes', 'Marcas', ...brandEntries.map(e => `Modelos ${e.name}`)];
+      const colCounts = [storeCodes.length, brandNames.length, ...brandEntries.map(e => e.models.length)];
+      const maxLen = Math.max(...colCounts, 1);
+      const listsData = [headers];
       for (let i = 0; i < maxLen; i++) {
-        listsData.push([storeCodes[i] || '', brandNames[i] || '']);
+        listsData.push([
+          storeCodes[i] || '',
+          brandNames[i] || '',
+          ...brandEntries.map(e => e.models[i] || ''),
+        ]);
       }
       const listsWs = XLSX.utils.aoa_to_sheet(listsData);
 
@@ -163,11 +170,10 @@ function CapaImport({ onImportComplete, onCancel }) {
       XLSX.utils.book_append_sheet(wb, listsWs, 'Listas');
 
       const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-
-      // Inyectar validaciones de datos (listas desplegables) en la hoja principal
       const zip = await JSZip.loadAsync(wbout);
-      let sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
 
+      // Validaciones: store code y marca con lista fija; modelo depende de la marca via INDIRECT
+      let sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
       const validations = [];
       if (storeCodes.length > 0) {
         validations.push(
@@ -179,7 +185,11 @@ function CapaImport({ onImportComplete, onCancel }) {
           `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="B2:B2000"><formula1>Listas!$B$2:$B$${brandNames.length + 1}</formula1></dataValidation>`
         );
       }
-
+      if (brandEntries.length > 0) {
+        validations.push(
+          `<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="C2:C2000"><formula1>INDIRECT(&quot;Modelos_&quot;&amp;SUBSTITUTE(B2,&quot; &quot;,&quot;_&quot;))</formula1></dataValidation>`
+        );
+      }
       if (validations.length > 0) {
         const dvXml = `<dataValidations count="${validations.length}">${validations.join('')}</dataValidations>`;
         sheetXml = sheetXml.includes('<ignoredErrors>')
@@ -188,9 +198,30 @@ function CapaImport({ onImportComplete, onCancel }) {
         zip.file('xl/worksheets/sheet1.xml', sheetXml);
       }
 
-      // Ocultar la hoja de listas
+      // workbook.xml: ocultar hoja de listas y definir rangos nombrados "Modelos_<Marca>" por marca
       let workbookXml = await zip.file('xl/workbook.xml').async('string');
       workbookXml = workbookXml.replace('<sheet name="Listas"', '<sheet name="Listas" state="hidden"');
+      const colLetter = (idx) => {
+        let letters = '';
+        let n = idx + 1;
+        while (n > 0) {
+          const rem = (n - 1) % 26;
+          letters = String.fromCharCode(65 + rem) + letters;
+          n = Math.floor((n - 1) / 26);
+        }
+        return letters;
+      };
+      const definedNames = brandEntries.map((e, i) => {
+        const col = colLetter(2 + i); // columnas C en adelante
+        const safeName = `Modelos_${e.norm}`;
+        return `<definedName name="${safeName}">Listas!$${col}$2:$${col}$${e.models.length + 1}</definedName>`;
+      });
+      if (definedNames.length > 0) {
+        const dnXml = `<definedNames>${definedNames.join('')}</definedNames>`;
+        workbookXml = workbookXml.includes('</sheets>')
+          ? workbookXml.replace('</sheets>', `</sheets>${dnXml}`)
+          : workbookXml.replace('</workbook>', `${dnXml}</workbook>`);
+      }
       zip.file('xl/workbook.xml', workbookXml);
 
       const blob = await zip.generateAsync({ type: 'blob' });
@@ -242,7 +273,7 @@ function CapaImport({ onImportComplete, onCancel }) {
                 Descargar Plantilla
               </button>
               <p style={{ fontSize: '0.8rem', color: '#888', margin: 0 }}>
-                Columnas: <strong>Store Code</strong>, <strong>Marca</strong>, <strong>Modelo</strong>, <strong>Cantidad de Ventas</strong>, <strong>Semana</strong>, <strong>Fecha</strong>
+                Columnas: <strong>Store Code</strong>, <strong>Marca</strong>, <strong>Modelo</strong>, <strong>Cantidad de Ventas</strong>, <strong>Semana</strong>, <strong>Año</strong>
               </p>
             </div>
 
@@ -305,7 +336,7 @@ function CapaImport({ onImportComplete, onCancel }) {
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Modelo</th>
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Cant.</th>
                         <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Semana</th>
-                        <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Fecha</th>
+                        <th style={{ padding: '0.6rem 0.75rem', textAlign: 'center', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Año</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -316,7 +347,7 @@ function CapaImport({ onImportComplete, onCancel }) {
                           <td style={{ padding: '0.6rem 0.75rem', color: '#333' }}>{row.model_name}</td>
                           <td style={{ padding: '0.6rem 0.75rem', color: '#333', textAlign: 'center' }}>{row.qty_sales}</td>
                           <td style={{ padding: '0.6rem 0.75rem', color: '#333', textAlign: 'center' }}>{row.week}</td>
-                          <td style={{ padding: '0.6rem 0.75rem', color: '#333', textAlign: 'center' }}>{row.date}</td>
+                          <td style={{ padding: '0.6rem 0.75rem', color: '#333', textAlign: 'center' }}>{row.year}</td>
                         </tr>
                       ))}
                     </tbody>

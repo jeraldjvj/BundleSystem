@@ -234,7 +234,7 @@ export const capaDatabaseRepository = {
           result.errors.push({ row: rowNum, reason: `Modelo no encontrado: ${row.brand_name} ${row.model_name}` });
           continue;
         }
-        const year = isoYearFromDate(row.date);
+        const year = row.year;
         const [existing] = await connection.query(
           'SELECT capa_database_id FROM capa_database WHERE capa_stores_id = ? AND week = ? AND year = ? AND brand_model_id = ? LIMIT 1',
           [capaStoresId, row.week, year, brandModelId],

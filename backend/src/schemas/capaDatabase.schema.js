@@ -31,6 +31,6 @@ export const importCapaDatabaseSchema = z.object({
     model_name: z.string().trim().min(1),
     qty_sales: z.coerce.number().int().nonnegative(),
     week: z.coerce.number().int().min(1).max(53),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD'),
+    year: z.coerce.number().int().min(2000).max(2100),
   })).min(1).max(5000),
 });
