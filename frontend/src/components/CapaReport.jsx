@@ -604,7 +604,16 @@ function CapaReport() {
   };
 
   return (
-    <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '1100px' }}>
+    <div className="capa-report-page" style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '1100px' }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .capa-report-card {
+            border-radius: 0 !important;
+            margin-left: -1rem !important;
+            margin-right: -1rem !important;
+          }
+        }
+      `}</style>
       <div style={{ marginBottom: '1.5rem', marginTop: '10px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Reporte de CAPA</h2>
@@ -642,7 +651,7 @@ function CapaReport() {
         <>
           {/* Tabla resumen general */}
           {user?.levelUser !== 'City Manager' && (
-          <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
+          <div className="capa-report-card" style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
               padding: '0.9rem 1.25rem', backgroundColor: '#2d3f6e', color: 'white', flexWrap: 'wrap'
