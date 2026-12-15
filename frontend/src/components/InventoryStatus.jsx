@@ -78,7 +78,7 @@ function InventoryStatus() {
       <style>{`
         .inv-mode-btns {
           position: absolute;
-          right: 370px;
+          right: 435px;
         }
         @media (max-width: 768px) {
           .inv-mode-btns {
@@ -210,7 +210,7 @@ function InventoryStatus() {
                   </button>
                 ))}
               </div>
-              <span style={{ fontSize: '0.85rem', opacity: 0.9, display: 'inline-block', minWidth: '345px', textAlign: 'right' }}>
+              <span style={{ fontSize: '0.85rem', opacity: 0.9, display: 'inline-block', minWidth: '410px', textAlign: 'right', flexShrink: 0 }}>
                 {viewMode === null
                   ? <>Total ciudad: {cityTotals.assigned} asignados · {cityTotals.delivered} entregados · {cityTotals.total} total</>
                   : <>Total ciudad: <strong>{cityModeTotal}</strong> {viewMode === 'inventory' ? 'en inventario' : 'entregados'}</>}
