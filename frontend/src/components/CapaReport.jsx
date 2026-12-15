@@ -620,6 +620,17 @@ function CapaReport() {
             margin-left: -1rem !important;
             margin-right: -1rem !important;
           }
+          .capa-card-head {
+            column-gap: 0.5rem !important;
+          }
+          .capa-card-head h3 {
+            max-width: 42%;
+          }
+          .capa-head-buttons {
+            order: 5;
+            width: 100%;
+            justify-content: flex-end;
+          }
         }
       `}</style>
       <div style={{ marginBottom: '1.5rem', marginTop: '10px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
@@ -660,12 +671,12 @@ function CapaReport() {
           {/* Tabla resumen general */}
           {user?.levelUser !== 'City Manager' && (
           <div className="capa-report-card" style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
-            <div style={{
+            <div className="capa-card-head" style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
               padding: '0.9rem 1.25rem', backgroundColor: '#2d3f6e', color: 'white', flexWrap: 'wrap'
             }}>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Resumen General</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div className="capa-head-progress" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginLeft: 'auto' }}>
                 <span style={{ opacity: 0.85, fontSize: '0.85rem' }}>{totals.completed}/{totals.total} completadas</span>
                 <span style={{
                   padding: '0.2rem 0.7rem', borderRadius: '999px', fontWeight: 700, fontSize: '0.8rem',
@@ -673,6 +684,8 @@ function CapaReport() {
                 }}>
                   {totals.pct}%
                 </span>
+              </div>
+              <div className="capa-head-buttons" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <button
                   onClick={() => toggleLevelView('__general__')}
                   style={{
@@ -866,12 +879,12 @@ function CapaReport() {
         {cities.map(({ city, stores, completed, total, pct }) => (
           <div key={city} className="capa-report-card" style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
             {/* Encabezado de ciudad */}
-            <div style={{
+            <div className="capa-card-head" style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
               padding: '0.9rem 1.25rem', backgroundColor: '#2d3f6e', color: 'white', flexWrap: 'wrap'
             }}>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{city}</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.85rem' }}>
+              <div className="capa-head-progress" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginLeft: 'auto', fontSize: '0.85rem' }}>
                 <span style={{ opacity: 0.85 }}>{completed}/{total} completadas</span>
                 <span style={{
                   padding: '0.2rem 0.7rem', borderRadius: '999px', fontWeight: 700, fontSize: '0.8rem',
@@ -879,6 +892,8 @@ function CapaReport() {
                 }}>
                   {pct}%
                 </span>
+              </div>
+              <div className="capa-head-buttons" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <button
                   onClick={() => toggleLevelView(city)}
                   style={{
