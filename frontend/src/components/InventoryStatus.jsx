@@ -78,13 +78,11 @@ function InventoryStatus() {
       <style>{`
         .inv-mode-btns {
           position: absolute;
-          left: 52%;
-          transform: translateX(-50%);
+          right: 370px;
         }
         @media (max-width: 768px) {
           .inv-mode-btns {
             position: static;
-            transform: none;
           }
           .inv-status-page {
             padding-left: 0 !important;
@@ -212,7 +210,7 @@ function InventoryStatus() {
                   </button>
                 ))}
               </div>
-              <span style={{ fontSize: '0.85rem', opacity: 0.9 }}>
+              <span style={{ fontSize: '0.85rem', opacity: 0.9, display: 'inline-block', minWidth: '345px', textAlign: 'right' }}>
                 {viewMode === null
                   ? <>Total ciudad: {cityTotals.assigned} asignados · {cityTotals.delivered} entregados · {cityTotals.total} total</>
                   : <>Total ciudad: <strong>{cityModeTotal}</strong> {viewMode === 'inventory' ? 'en inventario' : 'entregados'}</>}
