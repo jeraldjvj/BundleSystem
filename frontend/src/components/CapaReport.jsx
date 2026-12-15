@@ -257,11 +257,8 @@ function StoreDetailModal({ store, week, onClose }) {
             })}
           </div>
 
-          {/* Tabla de Share a la derecha */}
-          <div className={`capa-share-panel${shareOpen ? ' open' : ''}`} style={{
-            flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
-            overflowY: 'auto', padding: '1rem', minHeight: 0
-          }}>
+          {/* Tabla de Share a la derecha (con wrapper animado para celular) */}
+          <div className={`capa-share-wrap${shareOpen ? ' open' : ''}`}>
             {/* Pestana vertical pegada al borde izquierdo del panel (celular) */}
             <button
               className="capa-share-tab"
@@ -276,6 +273,10 @@ function StoreDetailModal({ store, week, onClose }) {
             >
               SHARE POR MARCA
             </button>
+          <div className="capa-share-panel" style={{
+            flex: '0 0 240px', borderLeft: '1px solid #e4e8f0', backgroundColor: 'white',
+            overflowY: 'auto', padding: '1rem', minHeight: 0
+          }}>
             <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: '#1a2340', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Share por marca
             </h4>
@@ -334,6 +335,7 @@ function StoreDetailModal({ store, week, onClose }) {
             {entries && grandTotal === 0 && (
               <p style={{ fontSize: '0.75rem', color: '#aaa', marginTop: '0.75rem' }}>La tienda no registró ventas esta semana.</p>
             )}
+          </div>
           </div>
         </div>
       </div>
@@ -648,14 +650,10 @@ function CapaReport() {
           }
         }
         .capa-share-tab { display: none; }
+        .capa-share-wrap { display: contents; }
         @media (max-width: 640px) {
-          .capa-share-tab {
+          .capa-share-wrap {
             display: block;
-            position: absolute;
-            top: 0.9rem;
-            right: 100%;
-          }
-          .capa-share-panel {
             position: absolute;
             top: 0;
             bottom: 0;
@@ -664,10 +662,20 @@ function CapaReport() {
             z-index: 20;
             transform: translateX(100%);
             transition: transform 0.3s ease;
+          }
+          .capa-share-wrap.open {
+            transform: translateX(0);
+          }
+          .capa-share-wrap .capa-share-panel {
+            position: absolute;
+            inset: 0;
             box-shadow: -6px 0 20px rgba(0,0,0,0.18);
           }
-          .capa-share-panel.open {
-            transform: translateX(0);
+          .capa-share-tab {
+            display: block;
+            position: absolute;
+            top: 0.9rem;
+            right: 100%;
           }
         }
       `}</style>
