@@ -856,7 +856,7 @@ function CapaReport() {
           )}
 
         {cities.map(({ city, stores, completed, total, pct }) => (
-          <div key={city} style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
+          <div key={city} className="capa-report-card" style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1.25rem', overflow: 'hidden' }}>
             {/* Encabezado de ciudad */}
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
