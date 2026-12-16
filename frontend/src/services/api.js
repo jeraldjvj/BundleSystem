@@ -131,6 +131,7 @@ export const bundleService = {
   getTransferHistory: () => api.get('/bundles/transfers/history'),
   getAllTransferHistory: () => api.get('/bundles/transfers/history/all'),
   cancelTransfer: (id) => api.post(`/bundles/transfers/${id}/cancel`),
+  bulkTransfer: (transfers) => api.post('/bundles/bulk-transfer', { transfers }),
   approveTransfer: (id) => api.post(`/bundles/transfers/${id}/approve`),
   rejectTransfer: (id) => api.post(`/bundles/transfers/${id}/reject`),
   verifySerial: (serial) => api.get(`/bundles/verify-serial/${encodeURIComponent(serial)}`),

@@ -11,6 +11,7 @@ import {
   assignBundleSchema,
   bulkCreateBundleSchema,
   bulkAssignBundleSchema,
+  bulkTransferSchema,
 } from '../schemas/bundle.schema.js';
 
 const router = Router();
@@ -37,6 +38,7 @@ router.post(
   validate(assignBundleSchema),
   asyncHandler(bundleController.requestTransfer),
 );
+router.post('/bulk-transfer', validate(bulkTransferSchema), asyncHandler(bundleController.bulkTransfer));
 router.post('/transfers/:transfer_history_id/approve', asyncHandler(bundleController.resolveTransfer));
 router.post('/transfers/:transfer_history_id/reject', asyncHandler(bundleController.resolveTransfer));
 router.post('/transfers/:transfer_history_id/cancel', asyncHandler(bundleController.cancelTransfer));

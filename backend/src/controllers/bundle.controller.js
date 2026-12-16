@@ -93,6 +93,28 @@ export const bundleController = {
     res.status(201).json({ message: 'Transferencia solicitada', ...result });
   },
 
+  async bulkTransfer(req, res) {
+    const result = { requested: 0, errors: [] };
+    for (let i = 0; i < req.body.transfers.length; i += 1) {
+      const row = req.body.transfers[i];
+      const rowNum = i + 2; // fila en el excel (encabezado + base 1)
+      const fail = (reason) => result.errors.push({ row: rowNum, serial: row.serial_number, reason });
+      try {
+        const target = await userRepository.findByMiId(row.mi_id);
+        if (!target) { fail(`MI ID no encontrado: ${row.mi_id}`); continue; }
+        if (target.levelUser === 'Inspector') { fail('No se pueden transferir bandeos a usuarios con nivel Inspector'); continue; }
+        const bundle = await bundleRepository.findBySerial(row.serial_number);
+        if (!bundle) { fail('Serial no encontrado'); continue; }
+        const transfer = await bundleRepository.requestTransfer(bundle.bundleId, target.userId, req.user.userId);
+        if (transfer.error) { fail(transfer.error); continue; }
+        result.requested += 1;
+      } catch (err) {
+        fail(err.message);
+      }
+    }
+    res.json(result);
+  },
+
   async pendingTransfers(req, res) {
     res.json(await bundleRepository.findPendingTransfersFor(req.user.userId));
   },

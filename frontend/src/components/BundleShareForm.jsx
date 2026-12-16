@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import TorchButton from './TorchButton';
+import BundleShareImport from './BundleShareImport';
 import { bundleService, userService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -39,6 +40,10 @@ function BundleShareForm() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [scanTarget, setScanTarget] = useState(null); // 'serial' | 'miId'
+  const [showImport, setShowImport] = useState(false);
+  const isCM = user?.levelUser === 'City Manager';
+  const [shareUsers, setShareUsers] = useState([]);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [videoTrack, setVideoTrack] = useState(null);
   const scannerRef = useRef(null);
   const [outgoingTransfers, setOutgoingTransfers] = useState([]);
@@ -57,6 +62,30 @@ function BundleShareForm() {
   useEffect(() => {
     loadOutgoing();
   }, [user.userId]);
+
+  // City Manager: lista buscable de destinos (su equipo Field Force + Office Managers)
+  useEffect(() => {
+    if (!isCM) return;
+    (async () => {
+      try {
+        const res = await userService.getUsers();
+        const normalize = (str) => (str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const managerRecord = res.data.find(u => Number(u.userId) === Number(user.userId));
+        const managerFullName = normalize(`${managerRecord?.firstName || user.firstName || ''} ${managerRecord?.lastName || user.lastName || ''}`);
+        const managerEmail = normalize(managerRecord?.email || user.email);
+        const list = res.data.filter(u => {
+          if (Number(u.userId) === Number(user.userId)) return false;
+          if (u.levelUser === 'Inspector') return false;
+          if (u.levelUser === 'Office Manager') return true;
+          // otros City Managers tambien disponibles: se permiten transferencias entre CMs
+          if (u.levelUser === 'City Manager') return true;
+          const head = normalize(u.headInCharge);
+          return head !== '' && (head === managerFullName || head === managerEmail);
+        });
+        setShareUsers(list);
+      } catch { setShareUsers([]); }
+    })();
+  }, [isCM, user.userId]);
 
   const handleCancelTransfer = async (transferId) => {
     setCancellingId(transferId);
@@ -223,13 +252,35 @@ function BundleShareForm() {
     color: ok ? '#155724' : '#c0392b'
   });
 
+  if (showImport) {
+    return <BundleShareImport onImportComplete={() => { setShowImport(false); loadOutgoing(); }} onCancel={() => setShowImport(false)} />;
+  }
+
   return (
     <div style={{ maxWidth: '640px', margin: '0 auto', padding: '1rem' }}>
-      <div style={{ background: 'linear-gradient(135deg, #1a2340, #2d3f6e)', borderRadius: '16px', padding: '1.5rem 2rem', color: 'white', marginBottom: '1.5rem', marginTop: '10px' }}>
-        <h2 style={{ margin: 0, fontSize: '1.4rem' }}>Compartir Bandeos</h2>
-        <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', opacity: 0.75 }}>
-          Transfiere un bandeo de tu inventario a otro usuario
-        </p>
+      <div style={{ background: 'linear-gradient(135deg, #1a2340, #2d3f6e)', borderRadius: '16px', padding: '1.5rem 2rem', color: 'white', marginBottom: '1.5rem', marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: '1.4rem' }}>Compartir Bandeos</h2>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', opacity: 0.75 }}>
+            Transfiere un bandeo de tu inventario a otro usuario
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowImport(true)}
+          title="Importar transferencias masivas desde un archivo Excel"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+            padding: '0.55rem 1rem', borderRadius: '10px', cursor: 'pointer',
+            fontSize: '0.82rem', fontWeight: 700, whiteSpace: 'nowrap',
+            backgroundColor: 'rgba(255,255,255,0.14)', color: 'white', border: '1px solid rgba(255,255,255,0.35)'
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Importar Bandeos para Compartir Massivo
+        </button>
       </div>
 
       {error && <div style={{ padding: '0.85rem 1rem', marginBottom: '1.25rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem' }}>{error}</div>}
@@ -265,14 +316,55 @@ function BundleShareForm() {
           <h3 style={{ margin: '0 0 1rem', color: '#1a2340', fontSize: '1rem', fontWeight: 700 }}>Usuario destino</h3>
           <label style={labelStyle}>MI ID *</label>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <input
-              type="text"
-              value={miIdInput}
-              onChange={(e) => { setMiIdInput(e.target.value); setTargetUser(null); setMiIdMsg(null); }}
-              placeholder="Ingresa el MI ID del usuario"
-              style={{ ...inputStyle, flex: 1 }}
-              required
-            />
+            <div style={{ position: 'relative', flex: 1 }}>
+              <input
+                type="text"
+                value={miIdInput}
+                onChange={(e) => { setMiIdInput(e.target.value); setTargetUser(null); setMiIdMsg(null); if (isCM) setShowUserDropdown(true); }}
+                onFocus={() => { if (isCM) setShowUserDropdown(true); }}
+                onBlur={() => setTimeout(() => setShowUserDropdown(false), 200)}
+                placeholder={isCM ? 'Busca por nombre o MI ID' : 'Ingresa el MI ID del usuario'}
+                style={{ ...inputStyle, width: '100%' }}
+                required
+              />
+              {isCM && showUserDropdown && (() => {
+                const q = miIdInput.trim().toLowerCase();
+                const matches = shareUsers
+                  .filter(u => {
+                    const fullName = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
+                    return !q || fullName.includes(q) || String(u.miId || '').toLowerCase().includes(q);
+                  })
+                  .slice(0, 8);
+                if (!matches.length) return null;
+                return (
+                  <div style={{
+                    position: 'absolute', top: '105%', left: 0, right: 0, zIndex: 50,
+                    backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', maxHeight: '220px', overflowY: 'auto'
+                  }}>
+                    {matches.map(u => {
+                      const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email;
+                      return (
+                        <div
+                          key={u.userId}
+                          onMouseDown={() => {
+                            setMiIdInput(String(u.miId || ''));
+                            setTargetUser(u);
+                            setMiIdMsg({ ok: true, text: `Destino: ${fullName} — ${u.levelUser || ''}` });
+                            setShowUserDropdown(false);
+                          }}
+                          style={{ padding: '0.55rem 0.8rem', cursor: 'pointer', fontSize: '0.85rem', color: '#333', borderBottom: '1px solid #f3f3f3' }}
+                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
+                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        >
+                          {fullName} — MI ID: {u.miId}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
             <button
               type="button"
               onClick={() => setScanTarget('miId')}

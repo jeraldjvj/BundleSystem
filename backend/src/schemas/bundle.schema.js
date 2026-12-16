@@ -27,3 +27,10 @@ export const bulkAssignBundleSchema = z.object({
     mi_id: z.string().min(1).max(45),
   })).min(1).max(10000),
 });
+
+export const bulkTransferSchema = z.object({
+  transfers: z.array(z.object({
+    serial_number: z.string().trim().min(1),
+    mi_id: z.string().trim().min(1),
+  })).min(1).max(500),
+});
