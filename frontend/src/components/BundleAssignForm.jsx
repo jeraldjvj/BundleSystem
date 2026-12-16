@@ -32,7 +32,9 @@ function BundleAssignForm({ bundle, onSave, onCancel }) {
         const managerEmail = normalize(managerRecord?.email || user.email);
 
         list = list.filter(u => {
-          if (u.levelUser === 'City Manager' || u.levelUser === 'Office Manager') return true;
+          if (u.levelUser === 'Office Manager') return true;
+          // otros City Managers no estan disponibles; solo el propio usuario
+          if (u.levelUser === 'City Manager') return Number(u.userId) === Number(user.userId);
           const head = normalize(u.headInCharge);
           // head_in_charge guarda el nombre completo del encargado (o su email como fallback)
           return head !== '' && (head === managerFullName || head === managerEmail);

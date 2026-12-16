@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { capaStoreService, capaDatabaseService } from '../services/api';
 import { userService, authService, API_BASE } from '../services/api';
 
-function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundles, canAccessDelivery, canAccessReceive = true, canAccessSales = false, canAccessReports = true, stores = [], selectedStore = null, onSelectStore }) {
+function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundles, canAccessDelivery, canAccessShare = false, canAccessReceive = true, canAccessSales = false, canAccessReports = true, stores = [], selectedStore = null, onSelectStore }) {
   const [isOpen, setIsOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -132,7 +132,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'smartphones', label: 'Smartphones', section: 'SMARTPHONES', show: canAccessManagement, icon: <svg {...iconProps}><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg> },
     { view: 'distributors', label: 'Distribuidores', section: 'SMARTPHONES', show: canAccessManagement, icon: <svg {...iconProps}><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg> },
     { view: 'bundleDelivery', label: 'Entrega de Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg> },
-    { view: 'shareBundles', label: 'Compartir Bandeos', show: canAccessDelivery, icon: <svg {...iconProps}><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg> },
+    { view: 'shareBundles', label: 'Compartir Bandeos', section: 'BANDEOS', show: canAccessShare, icon: <svg {...iconProps}><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg> },
 
     { view: 'brands', label: 'Marcas', section: 'CAPA', show: ['Office Manager', 'Inspector'].includes(user?.levelUser), icon: <svg {...iconProps}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg> },
     { view: 'brandModels', label: 'Modelos por Marca', section: 'CAPA', show: ['Office Manager', 'Inspector'].includes(user?.levelUser), icon: <svg {...iconProps}><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 2l2 4-2 4-2-4z" transform="translate(0,4) scale(0.6)"/></svg> },

@@ -439,10 +439,11 @@ function AppContent() {
   const canAccessManagement = user.levelUser === 'Office Manager' || user.levelUser === 'admin' || isInspector;
   const canAccessBundles = canAccessManagement || user.levelUser === 'City Manager';
   const canAccessDelivery = user.levelUser?.toLowerCase() === 'field force';
+  const canAccessShare = canAccessDelivery || user.levelUser === 'City Manager';
 
   return (
     <div style={{ margin: 0, padding: 0, width: '100%', minHeight: '100vh', overflowX: 'hidden' }}>
-      <Navbar currentView={currentView} onViewChange={handleViewChange} canAccessManagement={canAccessManagement} canAccessBundles={canAccessBundles} canAccessDelivery={canAccessDelivery} canAccessReceive={!isInspector} />
+      <Navbar currentView={currentView} onViewChange={handleViewChange} canAccessManagement={canAccessManagement} canAccessBundles={canAccessBundles} canAccessDelivery={canAccessDelivery} canAccessShare={canAccessShare} canAccessReceive={!isInspector} />
       
       <main style={{ 
         backgroundColor: '#f8f9fa', 
@@ -656,7 +657,7 @@ function AppContent() {
         ) : currentView === 'inventory' && !canAccessDelivery ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force o City Manager pueden acceder.</p>
           </div>
         ) : null}
 
@@ -797,7 +798,7 @@ function AppContent() {
         ) : currentView === 'bundleDelivery' && !canAccessDelivery ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force o City Manager pueden acceder.</p>
           </div>
         ) : null}
 
@@ -828,12 +829,12 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'shareBundles' && canAccessDelivery ? (
+        {currentView === 'shareBundles' && canAccessShare ? (
           <BundleShareForm />
-        ) : currentView === 'shareBundles' && !canAccessDelivery ? (
+        ) : currentView === 'shareBundles' && !canAccessShare ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Field Force o City Manager pueden acceder.</p>
           </div>
         ) : null}
       </main>
