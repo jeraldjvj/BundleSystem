@@ -20,19 +20,23 @@ function getPreviousWeekInfo() {
   return { week, monday, sunday };
 }
 
-// Ventana de llenado: solo lunes y martes.
-// Devuelve si esta activa y la fecha limite (cierre o proxima apertura)
+// Ventana de llenado: lunes y martes (cierra miercoles 00:00).
+// Ventana de gracia: miercoles hasta el mediodia, solo para quienes no completaron sus tiendas.
 function getCapaWindow(now) {
   const day = now.getDay();
-  const active = day === 1 || day === 2;
   const target = new Date(now);
-  if (active) {
-    target.setDate(now.getDate() + ((3 - day + 7) % 7)); // miercoles 00:00 = cierre
-  } else {
-    target.setDate(now.getDate() + ((1 - day + 7) % 7)); // proximo lunes 00:00 = apertura
+  if (day === 1 || day === 2) {
+    target.setDate(now.getDate() + ((3 - day + 7) % 7)); // miercoles 00:00 = cierre normal
+    target.setHours(0, 0, 0, 0);
+    return { kind: 'normal', target };
   }
+  if (day === 3 && now.getHours() < 12) {
+    target.setHours(12, 0, 0, 0); // mediodia del miercoles = cierre de gracia
+    return { kind: 'grace', target };
+  }
+  target.setDate(now.getDate() + ((1 - day + 7) % 7)); // proximo lunes 00:00 = apertura
   target.setHours(0, 0, 0, 0);
-  return { active, target };
+  return { kind: 'closed', target };
 }
 
 const fmtCountdown = (target) => {
@@ -244,7 +248,14 @@ function CapaWeeklyUpload() {
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem', color: '#555' }}>Cargando...</div>;
 
-  if (!windowInfo.active) {
+  // Tiendas sin registros guardados esta semana
+  const incompleteStores = stores.filter(st => !savedStoreIds.has(Number(st.capaStoresId)));
+  const isIncomplete = incompleteStores.length > 0;
+  // La ventana de gracia solo aplica a quienes aun no completan todas sus tiendas
+  const inGrace = windowInfo.kind === 'grace' && isIncomplete;
+  const formActive = windowInfo.kind === 'normal' || inGrace;
+
+  if (!formActive) {
     return (
       <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box', maxWidth: '900px' }}>
         <div style={{ marginBottom: '1.5rem', marginTop: '10px' }}>
@@ -323,12 +334,23 @@ function CapaWeeklyUpload() {
             Semana a llenar: <strong>W{weekInfo.week}</strong> ({fmtDay(weekInfo.monday)} - {fmtDay(weekInfo.sunday)})
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.5rem 0.95rem', borderRadius: '999px', backgroundColor: '#fff4e0', border: '1px solid #f0d9a8', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-          <ClockSvg />
-          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#8a6512', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Tiempo restante: {fmtCountdown(windowInfo.target)}</span>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.5rem 0.95rem', borderRadius: '999px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+          backgroundColor: inGrace ? '#fdecea' : '#fff4e0', border: inGrace ? '1px solid #f0c5c0' : '1px solid #f0d9a8'
+        }}>
+          <ClockSvg color={inGrace ? '#c0392b' : '#b8860b'} />
+          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: inGrace ? '#c0392b' : '#8a6512', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Tiempo restante: {fmtCountdown(windowInfo.target)}</span>
         </div>
       </div>
 
+      {inGrace && (
+        <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#fdecea', border: '1px solid #f0c5c0', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          Se excedió el tiempo limite de entrega, está sujeto a posible llamada de atención
+        </div>
+      )}
       {error && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem' }}>{error}</div>}
       {success && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '10px', fontSize: '0.875rem' }}>{success}</div>}
 
