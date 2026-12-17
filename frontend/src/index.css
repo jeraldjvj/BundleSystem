@@ -122,6 +122,10 @@ html.dark-mode [style*="background-color: #e9ecef"],
 html.dark-mode [style*="background-color: rgb(233, 236, 239)"] {
   background-color: #2a3550 !important;
 }
+html.dark-mode [style*="background-color: #ececec"],
+html.dark-mode [style*="background-color: rgb(236, 236, 236)"] {
+  background-color: #151c2b !important;
+}
 
 /* Texto oscuro → texto claro */
 html.dark-mode [style*="color: #333"],
@@ -135,6 +139,8 @@ html.dark-mode [style*="color: rgb(26, 35, 64)"] {
 }
 html.dark-mode [style*="color: #555"],
 html.dark-mode [style*="color: #666"],
+html.dark-mode [style*="color: #777"],
+html.dark-mode [style*="color: rgb(119, 119, 119)"],
 html.dark-mode [style*="color: #888"],
 html.dark-mode [style*="color: #6c757d"],
 html.dark-mode [style*="color: rgb(102, 102, 102)"] {
