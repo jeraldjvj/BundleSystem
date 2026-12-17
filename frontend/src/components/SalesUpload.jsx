@@ -255,7 +255,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
                 {barcodeIcon}
               </button>
             </div>
-            <p style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: checking ? '#666' : imeiMsg ? (imeiMsg.ok ? '#155724' : '#c0392b') : '#999' }}>
+            <p className={imeiMsg?.ok ? 'imei-status-ok' : undefined} style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: checking ? '#666' : imeiMsg ? (imeiMsg.ok ? '#155724' : '#c0392b') : '#999' }}>
               {checking ? 'Verificando IMEI…' : imeiMsg ? imeiMsg.text : `${imei.length}/15 dígitos`}
             </p>
           </div>

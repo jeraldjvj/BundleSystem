@@ -152,6 +152,11 @@ html.dark-mode label {
   color: #c9d4ea !important;
 }
 
+/* Verde de exito en textos sueltos (sin badge claro) -> verde claro legible */
+html.dark-mode .imei-status-ok {
+  color: #4ade80 !important;
+}
+
 /* El blanco de las líneas del hamburguesa se mantiene blanco en modo oscuro */
 html.dark-mode #hamburger-btn span {
   background-color: white !important;
