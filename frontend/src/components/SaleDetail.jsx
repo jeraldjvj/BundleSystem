@@ -330,8 +330,8 @@ function SaleDetail() {
                     <td style={{ padding: '0.5rem' }}>
                       <span style={{
                         padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
-                        backgroundColor: s.status === 'Repetido' ? '#f8d7da' : '#d4edda',
-                        color: s.status === 'Repetido' ? '#721c24' : '#155724'
+                        backgroundColor: s.status === 'Repetido' ? '#f8d7da' : s.status === 'Subido a XR' ? '#cce5ff' : '#d4edda',
+                        color: s.status === 'Repetido' ? '#721c24' : s.status === 'Subido a XR' ? '#004085' : '#155724'
                       }}>
                         {s.status}
                       </span>
@@ -478,6 +478,7 @@ function SaleDetail() {
                 >
                   <option value="Valido">Valido</option>
                   <option value="Repetido">Repetido</option>
+                  <option value="Subido a XR">Subido a XR</option>
                 </select>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem' }}>
