@@ -10,6 +10,7 @@ import StoreForm from './components/StoreForm';
 import StoreImport from './components/StoreImport';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
+import StoreCapacityImport from './components/StoreCapacityImport';
 import ProjectForm from './components/ProjectForm';
 import ProjectList from './components/ProjectList';
 import BundleModelForm from './components/BundleModelForm';
@@ -97,6 +98,7 @@ function AppContent() {
   const [editingStore, setEditingStore] = useState(null);
   const [showStoreForm, setShowStoreForm] = useState(false);
   const [showStoreImport, setShowStoreImport] = useState(false);
+  const [showStoreCapacityImport, setShowStoreCapacityImport] = useState(false);
   const [assigningStore, setAssigningStore] = useState(null);
   const [showStoreAssign, setShowStoreAssign] = useState(false);
   const [showStoreBatchImport, setShowStoreBatchImport] = useState(false);
@@ -406,6 +408,18 @@ function AppContent() {
     setShowStoreBatchImport(true);
   };
 
+  const handleCapacityImportStore = () => {
+    setShowStoreCapacityImport(true);
+  };
+
+  const handleStoreCapacityImportComplete = () => {
+    setShowStoreCapacityImport(false);
+  };
+
+  const handleStoreCapacityImportCancel = () => {
+    setShowStoreCapacityImport(false);
+  };
+
   const handleStoreBatchImportComplete = () => {
     setShowStoreBatchImport(false);
   };
@@ -510,6 +524,11 @@ function AppContent() {
                 onImportComplete={handleImportComplete}
                 onCancel={handleImportCancel}
               />
+            ) : showStoreCapacityImport ? (
+              <StoreCapacityImport
+                onImportComplete={handleStoreCapacityImportComplete}
+                onCancel={handleStoreCapacityImportCancel}
+              />
             ) : showStoreBatchImport ? (
               <StoreBatchAssignImport
                 onImportComplete={handleStoreBatchImportComplete}
@@ -533,6 +552,7 @@ function AppContent() {
                 onCreate={handleCreateStore}
                 onImport={handleImportStore}
                 onBatchImport={handleBatchImportStore}
+                onCapacityImport={handleCapacityImportStore}
                 onAssign={handleAssignStore}
               />
             )}
