@@ -7,7 +7,7 @@ const NO_DISTRIBUTOR = 'No distributor';
 // Valida el IMEI (Luhn + tag_model registrado) y resuelve modelo y distribuidor
 const resolveImei = async (imei) => {
   if (!isValidImei(imei)) {
-    throw new HttpError(400, 'IMEI inválido: verifica que todos los dígitos sean correctos');
+    throw new HttpError(400, 'IMEI o serial inválido: verifica que los 15 caracteres sean correctos');
   }
   const tagModel = imei.slice(0, 8);
   const tagModels = await saleRepository.findTagModels();

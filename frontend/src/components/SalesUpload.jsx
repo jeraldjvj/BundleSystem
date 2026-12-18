@@ -70,7 +70,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
   const scannerRef = useRef(null);
 
   const applyImei = async (rawValue) => {
-    const value = rawValue.replace(/\D/g, '').slice(0, 15);
+    const value = rawValue.toUpperCase().replace(/[^0-9A-Z/]/g, '').slice(0, 15);
     const id = ++checkId.current;
     setImei(value);
     setDevice(null);
@@ -80,7 +80,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
     setChecking(false);
     if (value.length < 15) return;
 
-    if (!isLuhn(value)) {
+    if (/^\d{15}$/.test(value) && !isLuhn(value)) {
       setImeiMsg({ ok: false, text: 'IMEI inválido: verifica que todos los dígitos sean correctos' });
       return;
     }
@@ -239,7 +239,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
                 autoComplete="off"
                 value={imei}
                 onChange={(e) => applyImei(e.target.value)}
-                placeholder="15 dígitos"
+                placeholder="15 caracteres"
                 maxLength={15}
                 required
                 disabled={!selectedStore || saving}
@@ -256,7 +256,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
               </button>
             </div>
             <p className={imeiMsg?.ok ? 'imei-status-ok' : undefined} style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: checking ? '#666' : imeiMsg ? (imeiMsg.ok ? '#155724' : '#c0392b') : '#999' }}>
-              {checking ? 'Verificando IMEI…' : imeiMsg ? imeiMsg.text : `${imei.length}/15 dígitos`}
+              {checking ? 'Verificando IMEI…' : imeiMsg ? imeiMsg.text : `${imei.length}/15 caracteres`}
             </p>
           </div>
 

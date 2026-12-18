@@ -1,18 +1,23 @@
 import { z } from 'zod';
 
+// IMEI de celulares (15 dígitos) o serial de tablets (15 caracteres con letras y "/")
+const imeiField = z.string()
+  .regex(/^[0-9A-Za-z/]{15}$/, 'El IMEI o serial debe tener exactamente 15 caracteres (dígitos, letras o "/")')
+  .transform((v) => v.toUpperCase());
+
 export const saleImeiSchema = z.object({
-  imei: z.string().regex(/^\d{15}$/, 'El IMEI debe tener exactamente 15 dígitos'),
+  imei: imeiField,
 });
 
 export const createSaleSchema = z.object({
-  imei_1: z.string().regex(/^\d{15}$/, 'El IMEI debe tener exactamente 15 dígitos'),
+  imei_1: imeiField,
   store_code: z.string().min(1).max(45),
 });
 
 export const updateSaleSchema = z.object({
-  imei_1: z.string().regex(/^\d{15}$/, 'El IMEI debe tener exactamente 15 dígitos'),
+  imei_1: imeiField,
   store_code: z.string().min(1).max(45),
-  status: z.enum(['Valido', 'Repetido'], { message: 'El estado debe ser Valido o Repetido' }),
+  status: z.enum(['Valido', 'Repetido', 'Subido a XR'], { message: 'El estado debe ser Valido, Repetido o Subido a XR' }),
 });
 
 export const saleIdSchema = z.object({
