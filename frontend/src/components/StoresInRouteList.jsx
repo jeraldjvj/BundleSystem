@@ -327,12 +327,12 @@ function StoresInRouteList() {
                           setUserSearch(`${fullName(u)} — MI ID: ${u.miId || '-'}`);
                           setShowUserDropdown(false);
                         }}
-                        style={{ padding: '0.65rem 1rem', cursor: 'pointer', fontSize: '0.88rem', color: '#333', borderBottom: '1px solid #f0f0f0' }}
+                        style={{ padding: '0.65rem 1rem', cursor: 'pointer', fontSize: '0.88rem', color: '#333', borderBottom: '1px solid #f0f0f0', display: 'flex', flexDirection: 'column', gap: '0.1rem' }}
                         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                       >
-                        <strong>{fullName(u)}</strong>
-                        <span style={{ color: '#888', marginLeft: '0.5rem' }}>MI ID: {u.miId || '-'}</span>
+                        <strong style={{ display: 'block', whiteSpace: 'normal', wordBreak: 'break-word' }}>{fullName(u)}</strong>
+                        <span style={{ color: '#888', fontSize: '0.8rem' }}>MI ID: {u.miId || '-'}</span>
                       </div>
                     ))}
                   </div>
