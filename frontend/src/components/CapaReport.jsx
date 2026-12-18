@@ -207,7 +207,7 @@ function StoreDetailModal({ store, week, onClose }) {
                     padding: '0.6rem 0.9rem', borderBottom: '1px solid #f0f0f0'
                   }}>
                     {logo ? (
-                      <img src={logo} alt={brandName} style={{ height: '26px', maxWidth: '90px', objectFit: 'contain' }} />
+                      <img className="capa-brand-logo" src={logo} alt={brandName} style={{ height: '26px', maxWidth: '90px', objectFit: 'contain' }} />
                     ) : (
                       <span style={{ fontWeight: 700, color: '#1a2340', fontSize: '0.9rem' }}>{brandName}</span>
                     )}
@@ -295,7 +295,7 @@ function StoreDetailModal({ store, week, onClose }) {
                     <tr key={row.brandName}>
                       <td style={{ padding: '0.45rem 0.25rem', borderBottom: '1px solid #f4f5f9' }}>
                         {logo ? (
-                          <img src={logo} alt={row.brandName} title={row.brandName} style={{ height: '18px', maxWidth: '56px', objectFit: 'contain', display: 'block' }} />
+                          <img className="capa-brand-logo" src={logo} alt={row.brandName} title={row.brandName} style={{ height: '18px', maxWidth: '56px', objectFit: 'contain', display: 'block' }} />
                         ) : (
                           <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#444' }}>{row.brandName}</span>
                         )}
@@ -793,7 +793,7 @@ function CapaReport() {
                           {LEVEL_COLS.includes(key) && !brandMeta[key] ? (
                             <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#444', display: 'block', lineHeight: 1.1 }}>{levelLabel(key)}</span>
                           ) : logo ? (
-                            <img src={logo} alt={displayName(key)} title={displayName(key)}
+                            <img className="capa-brand-logo" src={logo} alt={displayName(key)} title={displayName(key)}
                               style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
                           ) : (
                             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#444' }}>{displayName(key)}</span>
@@ -1003,7 +1003,7 @@ function CapaReport() {
                           {LEVEL_COLS.includes(key) && !brandMeta[key] ? (
                             <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#444', display: 'block', lineHeight: 1.1 }}>{levelLabel(key)}</span>
                           ) : logo ? (
-                            <img src={logo} alt={displayName(key)} title={displayName(key)}
+                            <img className="capa-brand-logo" src={logo} alt={displayName(key)} title={displayName(key)}
                               style={{ height: '26px', maxWidth: '64px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
                           ) : (
                             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#444' }}>{displayName(key)}</span>
