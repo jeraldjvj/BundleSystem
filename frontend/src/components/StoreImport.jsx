@@ -33,7 +33,9 @@ function StoreImport({ onImportComplete, onCancel }) {
           store_code: String(row['Código'] || row['store_code'] || row['Código de Tienda'] || '').trim(),
           store_name: String(row['Nombre'] || row['store_name'] || row['Nombre de Tienda'] || '').trim(),
           mi_id: String(row['MI ID'] || row['mi_id'] || row['Usuario ID'] || row['user_id'] || row['ID de Usuario'] || '').trim(),
-          city: String(row['Ciudad'] || row['city'] || '').trim()
+          city: String(row['Ciudad'] || row['city'] || '').trim(),
+          capacity: String(row['Capacidad'] ?? row['capacity'] ?? '').trim(),
+          category: String(row['Categoría'] || row['Categoria'] || row['category'] || '').trim().toUpperCase()
         })).filter(r => r.store_code || r.store_name || r.mi_id || r.city);
 
         setPreviewData(transformedData);
@@ -95,6 +97,14 @@ function StoreImport({ onImportComplete, onCancel }) {
           errors.push(`${label}: la ciudad supera los 45 caracteres`);
           continue;
         }
+        if (!store.capacity || isNaN(Number(store.capacity)) || Number(store.capacity) < 0 || !Number.isInteger(Number(store.capacity))) {
+          errors.push(`${label}: la capacidad debe ser un numero entero mayor o igual a 0`);
+          continue;
+        }
+        if (!['S', 'A', 'B', 'C', 'D'].includes(store.category)) {
+          errors.push(`${label}: la categoría debe ser S, A, B, C o D`);
+          continue;
+        }
         const user = users.find(u => String(u.miId) === String(store.mi_id));
 
         if (!user) {
@@ -107,6 +117,8 @@ function StoreImport({ onImportComplete, onCancel }) {
           user_id: user.userId,
           store_name: store.store_name,
           city: store.city,
+          capacity: Number(store.capacity),
+          category: store.category,
         });
       }
 
@@ -138,19 +150,19 @@ function StoreImport({ onImportComplete, onCancel }) {
 
   const downloadTemplate = () => {
     const template = [
-      { 'Código': 'STORE001', 'Nombre': 'Tienda Centro', 'MI ID': '6846878912', 'Ciudad': 'Santa Cruz' },
-      { 'Código': 'STORE002', 'Nombre': 'Tienda Norte', 'MI ID': '6846878912', 'Ciudad': 'La Paz' }
+      { 'Código': 'STORE001', 'Nombre': 'Tienda Centro', 'MI ID': '6846878912', 'Ciudad': 'Santa Cruz', 'Capacidad': 10, 'Categoría': 'A' },
+      { 'Código': 'STORE002', 'Nombre': 'Tienda Norte', 'MI ID': '6846878912', 'Ciudad': 'La Paz', 'Capacidad': 5, 'Categoría': 'C' }
     ];
 
     const ws = XLSX.utils.json_to_sheet(template);
-    ws['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 20 }];
+    ws['!cols'] = [{ wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 12 }, { wch: 12 }];
     const headerStyle = {
       fill: { fgColor: { rgb: '2D3F6E' } },
       font: { color: { rgb: 'FFFFFF' }, bold: true, sz: 12 },
       alignment: { horizontal: 'center', vertical: 'center' },
       border: { bottom: { style: 'medium', color: { rgb: '1A2340' } } }
     };
-    ['A1', 'B1', 'C1', 'D1'].forEach(c => { ws[c].s = headerStyle; });
+    ['A1', 'B1', 'C1', 'D1', 'E1', 'F1'].forEach(c => { ws[c].s = headerStyle; });
     ws['!rows'] = [{ hpt: 24 }];
 
     const wb = XLSX.utils.book_new();
@@ -193,7 +205,7 @@ function StoreImport({ onImportComplete, onCancel }) {
             Descargar Plantilla
           </button>
           <p style={{ fontSize: '0.8rem', color: '#888', margin: 0 }}>
-            Columnas: <strong>Código</strong>, <strong>Nombre</strong>, <strong>MI ID</strong>, <strong>Ciudad</strong>
+            Columnas: <strong>Código</strong>, <strong>Nombre</strong>, <strong>MI ID</strong>, <strong>Ciudad</strong>, <strong>Capacidad</strong>, <strong>Categoría</strong> (S, A, B, C o D)
           </p>
         </div>
 
@@ -243,6 +255,8 @@ function StoreImport({ onImportComplete, onCancel }) {
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Nombre</th>
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>MI ID</th>
                     <th style={{ padding: '0.6rem 1rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Ciudad</th>
+                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Capacidad</th>
+                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left', borderBottom: '2px solid #e5e5e5', color: '#495057' }}>Categoría</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -252,6 +266,8 @@ function StoreImport({ onImportComplete, onCancel }) {
                       <td style={{ padding: '0.6rem 1rem', color: '#333' }}>{store.store_name}</td>
                       <td style={{ padding: '0.6rem 1rem', color: '#333' }}>{store.mi_id}</td>
                       <td style={{ padding: '0.6rem 1rem', color: '#333' }}>{store.city}</td>
+                      <td style={{ padding: '0.6rem 1rem', color: '#333' }}>{store.capacity}</td>
+                      <td style={{ padding: '0.6rem 1rem', color: '#333' }}>{store.category}</td>
                     </tr>
                   ))}
                 </tbody>

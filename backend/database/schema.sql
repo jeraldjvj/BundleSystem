@@ -207,6 +207,8 @@ CREATE TABLE IF NOT EXISTS `bundle_system`.`stores` (
   `user_id` BIGINT NOT NULL,
   `store_name` VARCHAR(70) NOT NULL,
   `city` VARCHAR(45) NOT NULL,
+  `capacity` int NOT NULL,
+  `category` enum('S','A','B','C','D') NOT NULL,
   PRIMARY KEY (`store_code`, `user_id`),
   UNIQUE INDEX `store_code_UNIQUE` (`store_code` ASC) VISIBLE,
   INDEX `fk_stores_user1_idx` (`user_id` ASC) VISIBLE,

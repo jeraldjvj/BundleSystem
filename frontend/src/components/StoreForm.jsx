@@ -8,6 +8,8 @@ function StoreForm({ store, onSave, onCancel }) {
     store_code: '',
     store_name: '',
     city: '',
+    capacity: '',
+    category: 'C',
   });
 
   const [message, setMessage] = useState('');
@@ -18,6 +20,8 @@ function StoreForm({ store, onSave, onCancel }) {
         store_code: store.storeCode,
         store_name: store.storeName,
         city: store.city || '',
+        capacity: store.capacity ?? '',
+        category: store.category || 'C',
       });
     }
   }, [store]);
@@ -40,6 +44,8 @@ function StoreForm({ store, onSave, onCancel }) {
         store_code: formData.store_code,
         store_name: formData.store_name,
         city: formData.city,
+        capacity: Number(formData.capacity),
+        category: formData.category,
       };
       if (!store) storeData.user_id = user.userId;
 
@@ -131,6 +137,40 @@ function StoreForm({ store, onSave, onCancel }) {
             maxLength={50}
             style={{ width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
           />
+        </div>
+
+        <div style={{ marginBottom: '1rem' }}>
+          <label htmlFor="capacity" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+            Capacidad:
+          </label>
+          <input
+            type="number"
+            id="capacity"
+            name="capacity"
+            value={formData.capacity}
+            onChange={handleChange}
+            required
+            min="0"
+            style={{ width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
+          />
+        </div>
+
+        <div style={{ marginBottom: '1rem' }}>
+          <label htmlFor="category" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+            Categoría:
+          </label>
+          <select
+            id="category"
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            required
+            style={{ width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem', backgroundColor: '#f8f9fa', color: '#333', colorScheme: 'light', outline: 'none', boxSizing: 'border-box' }}
+          >
+            {['S', 'A', 'B', 'C', 'D'].map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
         </div>
 
         <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>

@@ -18,6 +18,8 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
   const columns = [
     { key: 'storeCode', label: 'Código', value: s => s.storeCode },
     { key: 'storeName', label: 'Nombre', value: s => s.storeName },
+    { key: 'capacity', label: 'Capacidad', value: s => s.capacity ?? '' },
+    { key: 'category', label: 'Categoría', value: s => s.category ?? '' },
     { key: 'userName', label: 'Nombre de Usuario', value: s => s.userFullName || s.userEmail || '' },
     { key: 'city', label: 'Ciudad', value: s => s.city || '' },
   ];
@@ -159,6 +161,8 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#1a2340', fontWeight: 600, fontSize: '0.9rem' }}>{store.storeCode}</td>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.storeName}</td>
+                <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.capacity ?? '-'}</td>
+                <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.category ?? '-'}</td>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.userFullName || store.userEmail || '-'}</td>
                 <td style={{ padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' }}>{store.city || '-'}</td>
                 {!readOnly && (<td style={{ padding: '0.85rem 1.25rem', textAlign: 'center', whiteSpace: 'nowrap' }}>

@@ -10,6 +10,8 @@ export const createStoreSchema = z.object({
 
   store_name: z.string().min(1).max(70),
   city: z.string().min(1).max(50),
+  capacity: z.coerce.number().int().min(0),
+  category: z.enum(['S', 'A', 'B', 'C', 'D']),
 });
 
 export const updateStoreSchema = createStoreSchema.partial();

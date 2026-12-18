@@ -1,13 +1,15 @@
 import { pool } from '../config/database.js';
 
-const COLUMNS = 's.store_code, s.user_id, s.store_name, s.city, u.mi_id, CONCAT(up.first_name, \' \', up.last_name) as user_full_name, u.email';
-const UPDATABLE_FIELDS = ['user_id', 'store_name', 'city'];
+const COLUMNS = 's.store_code, s.user_id, s.store_name, s.city, s.capacity, s.category, u.mi_id, CONCAT(up.first_name, \' \', up.last_name) as user_full_name, u.email';
+const UPDATABLE_FIELDS = ['user_id', 'store_name', 'city', 'capacity', 'category'];
 
 const toStore = (row) => ({
   storeCode: row.store_code,
   userId: row.user_id,
   storeName: row.store_name,
   city: row.city,
+  capacity: row.capacity,
+  category: row.category,
   miId: row.mi_id,
   userFullName: row.user_full_name,
   userEmail: row.email,
@@ -46,10 +48,10 @@ export const storeRepository = {
     return rows.length ? toStore(rows[0]) : null;
   },
 
-  async create({ store_code, user_id, store_name, city }) {
+  async create({ store_code, user_id, store_name, city, capacity, category }) {
     const [result] = await pool.query(
-      'INSERT INTO stores (store_code, user_id, store_name, city) VALUES (?, ?, ?, ?)',
-      [store_code, user_id, store_name, city],
+      'INSERT INTO stores (store_code, user_id, store_name, city, capacity, category) VALUES (?, ?, ?, ?, ?, ?)',
+      [store_code, user_id, store_name, city, capacity, category],
     );
     return this.findById(store_code);
   },
@@ -97,11 +99,13 @@ export const storeRepository = {
         s.store_code,
         s.user_id,
         s.store_name,
-        s.city
+        s.city,
+        s.capacity,
+        s.category
       ]);
 
       await connection.query(
-        'INSERT INTO stores (store_code, user_id, store_name, city) VALUES ?',
+        'INSERT INTO stores (store_code, user_id, store_name, city, capacity, category) VALUES ?',
         [values]
       );
 
