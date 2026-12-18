@@ -235,7 +235,6 @@ function SalesUpload({ selectedStore, storesLoading }) {
               <input
                 type="text"
                 id="imei_1"
-                inputMode="numeric"
                 autoComplete="off"
                 value={imei}
                 onChange={(e) => applyImei(e.target.value)}

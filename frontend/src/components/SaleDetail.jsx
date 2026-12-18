@@ -452,7 +452,6 @@ function SaleDetail() {
                   value={editingSale.imei1}
                   onChange={(e) => setEditingSale(prev => ({ ...prev, imei1: e.target.value.toUpperCase().replace(/[^0-9A-Z/]/g, '').slice(0, 15) }))}
                   maxLength={15}
-                  inputMode="numeric"
                   required
                   style={inputStyle}
                 />
