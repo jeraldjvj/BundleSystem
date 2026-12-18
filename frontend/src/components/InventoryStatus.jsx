@@ -137,7 +137,7 @@ function InventoryStatus() {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: showCityFilter ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           {showCityFilter && (
-            <div style={{ position: 'absolute', right: 0, top: '110%', zIndex: 30, background: 'white', border: '1px solid #e0e0e0', borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: '0.6rem', minWidth: '200px' }}>
+            <div style={{ position: 'absolute', right: 0, top: '110%', zIndex: 30, backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: '0.6rem', minWidth: '200px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.6rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, color: '#1a2340', borderBottom: '1px solid #f0f0f0', marginBottom: '0.25rem' }}>
                 <input
                   type="checkbox"
@@ -169,7 +169,7 @@ function InventoryStatus() {
       </div>
 
       {visibleCities.length === 0 && (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#666', background: 'white', borderRadius: '12px' }}>
+        <div style={{ padding: '2rem', textAlign: 'center', color: '#666', backgroundColor: 'white', borderRadius: '12px' }}>
           No hay datos de inventario disponibles
         </div>
       )}
@@ -203,7 +203,7 @@ function InventoryStatus() {
         }), { assigned: 0, delivered: 0, total: 0, mode: 0 });
 
         return (
-          <div className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+          <div className="inv-city-card" style={{ marginBottom: '2rem', backgroundColor: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>General</h3>
               <div className="inv-mode-btns" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -302,7 +302,7 @@ function InventoryStatus() {
         }), { assigned: 0, delivered: 0, total: 0 });
 
         return (
-          <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', background: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+          <div key={city} className="inv-city-card" style={{ marginBottom: '2rem', backgroundColor: 'white', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             <div style={{ position: 'relative', padding: '1rem 1.25rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city}</h3>
               <div className="inv-mode-btns" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>

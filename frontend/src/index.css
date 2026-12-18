@@ -107,6 +107,37 @@ html.dark-mode [style*="background-color: rgb(255, 255, 255)"] {
   background-color: #1a2332 !important;
 }
 
+/* Tarjetas con shorthand background: white → superficie oscura */
+html.dark-mode [style*="background: white"] {
+  background-color: #1a2332 !important;
+}
+
+/* Grises/azulados claros del Reporte de CAPA → superficies oscuras */
+html.dark-mode [style*="background-color: #f4f6fb"],
+html.dark-mode [style*="background-color: #f4f6fa"],
+html.dark-mode [style*="background-color: #f8f9fc"],
+html.dark-mode [style*="background-color: #fafafa"] {
+  background-color: #151c2b !important;
+}
+html.dark-mode [style*="background-color: #f2f7ff"],
+html.dark-mode [style*="background-color: #e8f0fe"] {
+  background-color: #232e4a !important;
+}
+html.dark-mode [style*="background-color: #e9e9e9"] {
+  background-color: #2a3550 !important;
+}
+
+/* Texto gris azulado del reporte → gris claro legible */
+html.dark-mode [style*="color: #8a93ad"] {
+  color: #9aa4b8 !important;
+}
+
+/* Azul claro de filas destacadas (managers) → azul oscuro */
+html.dark-mode [style*="background-color: #f0f4ff"],
+html.dark-mode [style*="background-color: rgb(240, 244, 255)"] {
+  background-color: #232e4a !important;
+}
+
 /* Superficies claras (inputs, filas, badges grises) → oscuras */
 html.dark-mode [style*="background-color: #f8f9fa"],
 html.dark-mode [style*="background-color: #f8f9fb"],
@@ -141,6 +172,7 @@ html.dark-mode [style*="color: #555"],
 html.dark-mode [style*="color: #666"],
 html.dark-mode [style*="color: #777"],
 html.dark-mode [style*="color: rgb(119, 119, 119)"],
+html.dark-mode [style*="color: #999"],
 html.dark-mode [style*="color: #888"],
 html.dark-mode [style*="color: #6c757d"],
 html.dark-mode [style*="color: rgb(102, 102, 102)"] {
