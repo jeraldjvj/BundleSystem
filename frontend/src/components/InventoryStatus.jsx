@@ -374,6 +374,9 @@ function InventoryStatus() {
                         <td style={{ padding: '0.6rem 1.25rem', color: '#333', fontWeight: isManager ? 600 : 400 }}>
                           {displayName}
                           {isManager && <span style={{ color: '#5470c6', fontWeight: 500 }}> (Warehouse)</span>}
+                          {m.userStatus && m.userStatus !== 'active' && (
+                            <span style={{ marginLeft: '0.45rem', padding: '0.1rem 0.5rem', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#f8d7da', color: '#721c24', verticalAlign: 'middle' }}>Retirado</span>
+                          )}
                         </td>
                         {viewMode === null ? (
                           <>

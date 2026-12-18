@@ -61,13 +61,22 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
   }
 
   const [rows] = await pool.query(
-    `SELECT u.user_id, u.level_user,
+    `SELECT u.user_id, u.level_user, u.status,
             up.first_name, up.last_name, up.city, up.profile_picture, up.head_in_charge,
             (SELECT COUNT(*) FROM bundle b WHERE b.user_id = u.user_id AND b.status = 'available') AS assigned,
             (SELECT COUNT(*) FROM bundle_delivered bd WHERE bd.user_id = u.user_id) AS delivered
      FROM user u
      JOIN user_profile up ON u.user_id = up.user_id
-     WHERE u.level_user IN ('City Manager', 'Field Force') AND u.status = 'active'${scopeClause}
+     WHERE u.level_user IN ('City Manager', 'Field Force')
+       AND (
+         u.status = 'active'
+         OR EXISTS (
+           SELECT 1 FROM bundle_delivered bd
+           JOIN bundle b ON bd.bundle_id = b.bundle_id
+           JOIN project p ON b.project_id = p.project_id
+           WHERE bd.user_id = u.user_id AND p.status = 'active'
+         )
+       )${scopeClause}
      ORDER BY up.city, up.first_name, up.last_name`,
     params
   );
@@ -117,6 +126,7 @@ router.get('/inventory-status', asyncHandler(async (req, res) => {
     cities[city].push({
       userId: r.user_id,
       levelUser: r.level_user,
+      userStatus: r.status,
       firstName: r.first_name,
       lastName: r.last_name,
       profilePicture: r.profile_picture,
