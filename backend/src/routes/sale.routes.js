@@ -8,6 +8,7 @@ import { saleImeiSchema, createSaleSchema, updateSaleSchema, saleIdSchema } from
 const router = Router();
 
 router.get('/', requireRole('Office Manager'), asyncHandler(saleController.listAll));
+router.post('/update-distributors', requireRole('Office Manager'), asyncHandler(saleController.updateDistributors));
 router.put('/:id', requireRole('Office Manager'), validate(saleIdSchema, 'params'), validate(updateSaleSchema), asyncHandler(saleController.update));
 router.delete('/:id', requireRole('Office Manager'), validate(saleIdSchema, 'params'), asyncHandler(saleController.remove));
 router.get('/mine', requireRole('Eventual'), asyncHandler(saleController.listMine));

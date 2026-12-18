@@ -56,6 +56,11 @@ export const saleController = {
     res.json({ message: 'Venta actualizada correctamente' });
   },
 
+  async updateDistributors(_req, res) {
+    const result = await saleRepository.refreshDistributors();
+    res.json(result);
+  },
+
   async remove(req, res) {
     const sale = await saleRepository.findById(req.params.id);
     if (!sale) throw new HttpError(404, 'Venta no encontrada');

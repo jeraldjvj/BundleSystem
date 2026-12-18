@@ -25,6 +25,8 @@ function SaleDetail() {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(1);
+  const [updatingDistributors, setUpdatingDistributors] = useState(false);
+  const [distributorMsg, setDistributorMsg] = useState('');
   const pageSize = 50;
 
   useEffect(() => { setPage(1); }, [filters]);
@@ -45,6 +47,22 @@ function SaleDetail() {
   };
 
   useEffect(() => { load(); }, [user]);
+
+  const handleUpdateDistributors = async () => {
+    setUpdatingDistributors(true);
+    setDistributorMsg('');
+    setError('');
+    try {
+      const res = await saleService.updateDistributors();
+      const { total, matched, updated } = res.data;
+      setDistributorMsg(`Verificación completada: ${matched} de ${total} ventas tienen su IMEI en la base de datos. Se actualizó el distribuidor en ${updated} venta(s).`);
+      await load();
+    } catch (err) {
+      setError('Error al actualizar distribuidores: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setUpdatingDistributors(false);
+    }
+  };
 
   if (loading) return <div style={{ textAlign: 'center', padding: '2rem' }}>Cargando ventas…</div>;
   if (error && !sales) return <div style={{ padding: '1rem', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px' }}>{error}</div>;
@@ -260,9 +278,27 @@ function SaleDetail() {
             </svg>
             Exportar
           </button>
+          {isOfficeManager && (
+            <button
+              onClick={handleUpdateDistributors}
+              disabled={updatingDistributors}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                padding: '0.55rem 1.1rem', borderRadius: '10px', cursor: updatingDistributors ? 'not-allowed' : 'pointer',
+                fontSize: '0.85rem', fontWeight: 600, backgroundColor: updatingDistributors ? '#e9ecef' : '#eef9f0', color: updatingDistributors ? '#888' : '#1e7e34', border: '1px solid #b7e4c7'
+              }}
+              title="Vuelve a verificar los IMEI de todas las ventas en la base de datos y actualiza el distribuidor"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+              {updatingDistributors ? 'Actualizando...' : 'Actualizar datos de Distribuidor'}
+            </button>
+          )}
           </div>
         </div>
         {error && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '10px', fontSize: '0.875rem' }}>{error}</div>}
+        {distributorMsg && <div style={{ padding: '0.85rem 1rem', marginBottom: '1rem', backgroundColor: '#d4edda', color: '#155724', borderRadius: '10px', fontSize: '0.875rem' }}>{distributorMsg}</div>}
         {sales.length === 0 ? (
           <p style={{ color: '#666' }}>No hay ventas registradas.</p>
         ) : (

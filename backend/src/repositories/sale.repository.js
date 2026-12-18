@@ -100,6 +100,23 @@ export const saleRepository = {
     return rows[0] || null;
   },
 
+  // Recalcula el distribuidor de todas las ventas cuyo IMEI exista en smartphones_database.
+  // affectedRows de MySQL cuenta solo las filas cuyo valor realmente cambio.
+  async refreshDistributors() {
+    const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM sales');
+    const [result] = await pool.query(
+      `UPDATE sales s
+       JOIN smartphones_database sd ON sd.imei_1 = s.imei_1
+       LEFT JOIN distributor d ON d.distributor_id = sd.distributor_id
+       SET s.distributor_name = LEFT(COALESCE(d.distributor_name, 'No distributor'), 45)`
+    );
+    const [[{ matched }]] = await pool.query(
+      `SELECT COUNT(*) AS matched FROM sales s
+       JOIN smartphones_database sd ON sd.imei_1 = s.imei_1`
+    );
+    return { total, matched, updated: result.affectedRows };
+  },
+
   async isStoreAssigned(storeCode, userId) {
     const [rows] = await pool.query(
       'SELECT 1 FROM stores_by_seller WHERE store_code = ? AND user_id = ? LIMIT 1',
