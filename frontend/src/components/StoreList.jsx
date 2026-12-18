@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { storeService } from '../services/api';
 
-function StoreList({ onEdit, onCreate, onImport, onBatchImport, onCapacityImport, onAssign }) {
+function StoreList({ onEdit, onCreate, onImport, onBatchImport, onAssign }) {
   const { user: authUser } = useAuth();
   const readOnly = authUser?.levelUser === 'Inspector';
   const [stores, setStores] = useState([]);
@@ -99,12 +99,6 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onCapacityImport
               <path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/><path d="M16 21h5v-5"/><path d="M8 21H3v-5"/>
             </svg>
             Reasignar Tienda desde Excel
-          </button>)}
-          {!readOnly && (<button onClick={onCapacityImport} style={{ ...headerBtn, backgroundColor: '#fdf3e0', color: '#8a6116', border: '1px solid #f0d9a8' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-            Actualizar Capacidad/Categoría
           </button>)}
           {!readOnly && (<button onClick={onImport} style={{ ...headerBtn, backgroundColor: '#eef2fb', color: '#2d3f6e', border: '1px solid #c7d3f0' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
