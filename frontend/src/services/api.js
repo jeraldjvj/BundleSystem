@@ -197,6 +197,13 @@ export const capaStoreService = {
   deleteCapaStore: (id) => api.delete(`/capa-stores/${id}`),
 };
 
+export const storesInRouteService = {
+  getAll: () => api.get('/stores-in-route'),
+  update: (id, data) => api.patch(`/stores-in-route/${id}`, data),
+  remove: (id) => api.delete(`/stores-in-route/${id}`),
+  bulkUpsert: (data) => api.post('/stores-in-route/bulk-upsert', data),
+};
+
 export const bundleDeliveredService = {
   getDeliveries: () => api.get('/bundle-delivered'),
   createDelivery: (data) => api.post('/bundle-delivered', data),

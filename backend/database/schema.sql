@@ -367,6 +367,22 @@ CREATE TABLE `capa_database` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
+-- -----------------------------------------------------
+-- Table `bundle_system`.`stores_in_route`
+-- -----------------------------------------------------
+
+CREATE TABLE `stores_in_route` (
+  `stores_in_route_id` int NOT NULL AUTO_INCREMENT,
+  `store_code` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`stores_in_route_id`),
+  KEY `store_code_fkr_idx` (`store_code`),
+  KEY `user_id_fkr_idx` (`user_id`),
+  CONSTRAINT `store_code_fkr` FOREIGN KEY (`store_code`) REFERENCES `stores` (`store_code`),
+  CONSTRAINT `user_id_fkr` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;

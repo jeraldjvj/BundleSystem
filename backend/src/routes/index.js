@@ -17,6 +17,7 @@ import brandRoutes from './brand.routes.js';
 import brandModelRoutes from './brandModel.routes.js';
 import capaStoreRoutes from './capaStore.routes.js';
 import capaDatabaseRoutes from './capaDatabase.routes.js';
+import storesInRouteRoutes from './storesInRoute.routes.js';
 import { pool } from '../config/database.js';
 import { HttpError } from '../utils/HttpError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -214,6 +215,7 @@ router.use((req, res, next) => {
 // treat read requests as Office Manager so all role-based visibility/scoping applies.
 router.use((req, res, next) => {
   if (req.user?.levelUser === 'Inspector') {
+    req.user.originalLevelUser = 'Inspector';
     req.user.levelUser = 'Office Manager';
   }
   next();
@@ -237,5 +239,6 @@ router.use('/brands', brandRoutes);
 router.use('/brand-models', brandModelRoutes);
 router.use('/capa-stores', capaStoreRoutes);
 router.use('/capa-database', capaDatabaseRoutes);
+router.use('/stores-in-route', storesInRouteRoutes);
 
 export default router;

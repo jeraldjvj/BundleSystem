@@ -8,6 +8,7 @@ import UserList from './components/UserList';
 import StoreList from './components/StoreList';
 import StoreForm from './components/StoreForm';
 import StoreImport from './components/StoreImport';
+import StoresInRouteList from './components/StoresInRouteList';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
 import ProjectForm from './components/ProjectForm';
@@ -763,6 +764,17 @@ function AppContent() {
             <CapaStoreList />
           </div>
         ) : currentView === 'capaStores' && !['Office Manager', 'Inspector'].includes(user.levelUser) ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'storesInRoute' && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <StoresInRouteList />
+          </div>
+        ) : currentView === 'storesInRoute' && user.levelUser !== 'Office Manager' ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
