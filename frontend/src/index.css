@@ -215,7 +215,7 @@ html.dark-mode label {
 
 /* Logos de marcas: silueta gris plomo claro en modo oscuro */
 html.dark-mode .capa-brand-logo {
-  filter: brightness(0) invert(0.75) grayscale(1);
+  filter: grayscale(1) contrast(0.5) brightness(1.5);
 }
 
 /* Verde de exito en textos sueltos (sin badge claro) -> verde claro legible */
