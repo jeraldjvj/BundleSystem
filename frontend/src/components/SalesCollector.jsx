@@ -9,6 +9,7 @@ function SalesCollector() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [storeFilter, setStoreFilter] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
 
   const load = async () => {
     try {
@@ -33,18 +34,21 @@ function SalesCollector() {
   const checkedIds = Object.keys(checked).filter(id => checked[id]);
   const checkedCount = checkedIds.length;
 
-  const allFilteredChecked = filteredSales.length > 0 && filteredSales.every(s => checked[s.salesId]);
-
-  const toggleAll = () => {
-    if (allFilteredChecked) {
-      const next = { ...checked };
-      filteredSales.forEach(s => { delete next[s.salesId]; });
-      setChecked(next);
-    } else {
-      const next = { ...checked };
-      filteredSales.forEach(s => { next[s.salesId] = true; });
-      setChecked(next);
+  const copyImei = async (e, sale) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(sale.imei1);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = sale.imei1;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
     }
+    setCopiedId(sale.salesId);
+    setTimeout(() => setCopiedId(null), 1500);
   };
 
   const toggleOne = (salesId) => {
@@ -77,7 +81,7 @@ function SalesCollector() {
       <div style={{ marginBottom: '1.25rem' }}>
         <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Colector de Ventas</h2>
         <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
-          Ventas válidas de las tiendas en tu ruta — tilda las que subiste a XR y guarda
+          Ventas válidas de las tiendas en tu ruta — tickea las que subiste a la App Xiaomi Retail y guarda
         </p>
       </div>
 
@@ -113,13 +117,6 @@ function SalesCollector() {
           <div style={{ backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
             {/* Encabezado */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', borderBottom: '2px solid #eee', backgroundColor: '#f8f9fa' }}>
-              <input
-                type="checkbox"
-                checked={allFilteredChecked}
-                onChange={toggleAll}
-                style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#2d3f6e', flexShrink: 0 }}
-                title="Seleccionar todas"
-              />
               <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: '#495057', flex: 1 }}>
                 {filteredSales.length} venta(s) — tilda para seleccionar
               </span>
@@ -146,6 +143,29 @@ function SalesCollector() {
                     {sale.distributorName || 'No distributor'}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => copyImei(e, sale)}
+                  title="Copiar IMEI"
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    width: '34px', height: '34px', borderRadius: '8px', flexShrink: 0,
+                    border: '1px solid', cursor: 'pointer', transition: 'all 0.15s',
+                    borderColor: copiedId === sale.salesId ? '#28a745' : '#c7d3f0',
+                    backgroundColor: copiedId === sale.salesId ? '#e8f5e9' : '#eef2fb',
+                    color: copiedId === sale.salesId ? '#28a745' : '#2d3f6e'
+                  }}
+                >
+                  {copiedId === sale.salesId ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                  )}
+                </button>
                 <input
                   type="checkbox"
                   checked={!!checked[sale.salesId]}
