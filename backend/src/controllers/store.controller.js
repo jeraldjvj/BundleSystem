@@ -31,6 +31,16 @@ export const storeController = {
   },
 
   async remove(req, res) {
+    const { sales, delivered } = await storeRepository.countDependencies(req.params.store_code);
+    if (sales > 0 || delivered > 0) {
+      const parts = [];
+      if (sales > 0) parts.push(`${sales} venta(s)`);
+      if (delivered > 0) parts.push(`${delivered} canje(s) de bandeos`);
+      throw new HttpError(
+        409,
+        `No se puede eliminar la tienda porque tiene ${parts.join(' y ')} registrados. Elimina primero esos registros o conserva la tienda.`
+      );
+    }
     const deleted = await storeRepository.remove(req.params.store_code);
     if (!deleted) throw new HttpError(404, 'Store not found');
     res.status(204).send();

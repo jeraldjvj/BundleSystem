@@ -73,6 +73,19 @@ export const storeRepository = {
     return result.affectedRows > 0;
   },
 
+  // Cuenta ventas y canjes (bandeos entregados) registrados con la tienda
+  async countDependencies(storeCode) {
+    const [[salesRow]] = await pool.query(
+      'SELECT COUNT(*) AS total FROM sales WHERE store_code = ?',
+      [storeCode]
+    );
+    const [[deliveredRow]] = await pool.query(
+      'SELECT COUNT(*) AS total FROM bundle_delivered WHERE store_code = ?',
+      [storeCode]
+    );
+    return { sales: salesRow.total, delivered: deliveredRow.total };
+  },
+
   async bulkCreate(stores) {
     const connection = await pool.getConnection();
     try {

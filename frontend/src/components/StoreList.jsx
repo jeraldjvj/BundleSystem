@@ -64,7 +64,7 @@ function StoreList({ onEdit, onCreate, onImport, onBatchImport, onCapacityImport
       setDeletingStore(null);
       loadStores();
     } catch (err) {
-      setError('Error al eliminar tienda: ' + err.message);
+      setError(err.response?.data?.error || 'Error al eliminar tienda: ' + err.message);
       setDeletingStore(null);
     } finally {
       setDeleting(false);
