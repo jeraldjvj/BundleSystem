@@ -25,6 +25,11 @@ export const storesInRouteRepository = {
     return rows.map(toEntry);
   },
 
+  async findByUserId(userId) {
+    const [rows] = await pool.query(`${SELECT_JOIN} WHERE sir.user_id = ? ORDER BY st.store_name`, [userId]);
+    return rows.map(toEntry);
+  },
+
   async findById(id) {
     const [rows] = await pool.query(`${SELECT_JOIN} WHERE sir.stores_in_route_id = ?`, [id]);
     return rows.length ? toEntry(rows[0]) : null;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { capaStoreService, capaDatabaseService } from '../services/api';
+import { capaStoreService, capaDatabaseService, saleService, storesInRouteService } from '../services/api';
 import { userService, authService, API_BASE } from '../services/api';
 
 function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundles, canAccessDelivery, canAccessShare = false, canAccessReceive = true, canAccessSales = false, canAccessReports = true, stores = [], selectedStore = null, onSelectStore }) {
@@ -93,6 +93,20 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     });
   };
   const [hasCapaStores, setHasCapaStores] = useState(false);
+  const [pendingRouteSales, setPendingRouteSales] = useState(0);
+  const [hasRouteStores, setHasRouteStores] = useState(false);
+  useEffect(() => {
+    const level = user?.levelUser?.toLowerCase();
+    if (level !== 'field force' && level !== 'city manager') return;
+    saleService.getRouteSales()
+      .then(res => setPendingRouteSales(res.data.length))
+      .catch(() => {});
+    if (level === 'city manager') {
+      storesInRouteService.getMine()
+        .then(res => setHasRouteStores(res.data.length > 0))
+        .catch(() => {});
+    }
+  }, [currentView]);
   useEffect(() => {
     const now = new Date();
     const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
@@ -142,7 +156,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'salesUpload', label: 'Subir Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
     { view: 'salesRecords', label: 'Registros de Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
     { view: 'capaWeeklyUpload', label: 'Subir CAPA Semanal', show: hasCapaStores, highlight: !capaCompleted, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
-    { view: 'salesCollector', label: 'Colector de Ventas', section: 'VENTAS', show: user?.levelUser?.toLowerCase() === 'field force', icon: <svg {...iconProps}><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
+    { view: 'salesCollector', label: 'Colector de Ventas', section: 'VENTAS', show: user?.levelUser?.toLowerCase() === 'field force' || (user?.levelUser === 'City Manager' && hasRouteStores), highlight: pendingRouteSales > 0, icon: <svg {...iconProps}><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
   ];
 
   return (
@@ -771,7 +785,12 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
                 >
                   <span style={{ display: 'flex', color: active ? '#73c0de' : 'rgba(255,255,255,0.55)' }}>{item.icon}</span>
                   {item.label}
-                  {item.highlight && (
+                  {item.highlight && item.view === 'salesCollector' && (
+                    <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', height: '22px', padding: '0 6px', borderRadius: '999px', backgroundColor: '#e8a020', color: 'white', fontSize: '0.72rem', fontWeight: 700 }} title="Ventas pendientes por subir">
+                      {pendingRouteSales}
+                    </span>
+                  )}
+                  {item.highlight && item.view !== 'salesCollector' && (
                     <span style={{ marginLeft: 'auto', display: 'flex', color: active ? '#73c0de' : 'rgba(255,255,255,0.6)' }} title="Disponible por tiempo limitado">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     </span>

@@ -22,6 +22,9 @@ const requireRealOfficeManager = (req, _res, next) => {
   next();
 };
 
+// Consulta de la ruta propia: cualquier usuario autenticado ve solo SUS tiendas en ruta
+router.get('/mine', asyncHandler(storesInRouteController.getMine));
+
 router.use(requireRealOfficeManager);
 
 router.get('/', requireRole('Office Manager'), asyncHandler(storesInRouteController.getAll));

@@ -6,6 +6,10 @@ export const storesInRouteController = {
     res.json(await storesInRouteRepository.findAll());
   },
 
+  async getMine(req, res) {
+    res.json(await storesInRouteRepository.findByUserId(req.user.userId));
+  },
+
   async update(req, res) {
     const entry = await storesInRouteRepository.update(req.params.stores_in_route_id, req.body);
     if (!entry) throw new HttpError(404, 'Registro no encontrado');

@@ -202,6 +202,7 @@ export const capaStoreService = {
 
 export const storesInRouteService = {
   getAll: () => api.get('/stores-in-route'),
+  getMine: () => api.get('/stores-in-route/mine'),
   update: (id, data) => api.patch(`/stores-in-route/${id}`, data),
   remove: (id) => api.delete(`/stores-in-route/${id}`),
   bulkUpsert: (data) => api.post('/stores-in-route/bulk-upsert', data),
