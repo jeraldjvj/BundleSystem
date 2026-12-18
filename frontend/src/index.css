@@ -127,6 +127,17 @@ html.dark-mode [style*="background-color: #e9e9e9"] {
   background-color: #2a3550 !important;
 }
 
+/* Verde claro de filas de tiendas CAPA con datos → verde oscuro sutil */
+html.dark-mode [style*="background-color: #f6fffa"] {
+  background-color: #12271c !important;
+}
+
+/* Grises de placeholders y guiones → grises medios visibles en oscuro */
+html.dark-mode [style*="color: #bbb"],
+html.dark-mode [style*="color: #ccc"] {
+  color: #7c8698 !important;
+}
+
 /* Texto gris azulado del reporte → gris claro legible */
 html.dark-mode [style*="color: #8a93ad"] {
   color: #9aa4b8 !important;
