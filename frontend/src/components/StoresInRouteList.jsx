@@ -316,7 +316,7 @@ function StoresInRouteList() {
                   style={inputStyle}
                 />
                 {showUserDropdown && userSearch && (
-                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '4px', maxHeight: '220px', overflowY: 'auto', zIndex: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                  <div style={{ backgroundColor: 'white', border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '4px', maxHeight: '260px', overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
                     {filteredUsers.length === 0 ? (
                       <div style={{ padding: '0.75rem 1rem', color: '#888', fontSize: '0.85rem' }}>Sin resultados</div>
                     ) : filteredUsers.map(u => (
