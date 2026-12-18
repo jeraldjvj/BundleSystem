@@ -141,7 +141,8 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
     { view: 'capaDetail', label: 'Detalle de CAPA', section: 'CAPA', show: ['Office Manager', 'Inspector'].includes(user?.levelUser), icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> },
     { view: 'salesUpload', label: 'Subir Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
     { view: 'salesRecords', label: 'Registros de Ventas', show: canAccessSales, icon: <svg {...iconProps}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> },
-    { view: 'capaWeeklyUpload', label: 'Subir CAPA Semanal', show: hasCapaStores, highlight: !capaCompleted, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> }
+    { view: 'capaWeeklyUpload', label: 'Subir CAPA Semanal', show: hasCapaStores, highlight: !capaCompleted, icon: <svg {...iconProps}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> },
+    { view: 'salesCollector', label: 'Colector de Ventas', section: 'VENTAS', show: user?.levelUser?.toLowerCase() === 'field force', icon: <svg {...iconProps}><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
   ];
 
   return (

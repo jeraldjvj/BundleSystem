@@ -157,6 +157,8 @@ export const saleService = {
   deleteSale: (id) => api.delete(`/sales/${id}`),
   createSale: (data) => api.post('/sales', data),
   updateDistributors: () => api.post('/sales/update-distributors'),
+  getRouteSales: () => api.get('/sales/route'),
+  markUploadedXR: (data) => api.post('/sales/mark-uploaded-xr', data),
 };
 
 export const brandService = {

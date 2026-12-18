@@ -100,6 +100,33 @@ export const saleRepository = {
     return rows[0] || null;
   },
 
+  // Ventas con status 'Valido' de las tiendas en la ruta del usuario
+  async findRouteSales(userId) {
+    const [rows] = await pool.query(
+      `SELECT s.sales_id AS salesId, s.imei_1 AS imei1, s.distributor_name AS distributorName,
+        s.store_code AS storeCode, st.store_name AS storeName, s.creation_time AS creationTime
+      FROM sales s
+      JOIN stores_in_route sir ON sir.store_code = s.store_code
+      LEFT JOIN stores st ON st.store_code = s.store_code
+      WHERE sir.user_id = ? AND s.status = 'Valido'
+      ORDER BY st.store_name, s.creation_time DESC`,
+      [userId]
+    );
+    return rows;
+  },
+
+  // Marca ventas como 'Subido a XR' solo si son 'Valido' y pertenecen a la ruta del usuario
+  async markAsUploadedXR(userId, salesIds) {
+    const [result] = await pool.query(
+      `UPDATE sales s
+       JOIN stores_in_route sir ON sir.store_code = s.store_code AND sir.user_id = ?
+       SET s.status = 'Subido a XR'
+       WHERE s.sales_id IN (?) AND s.status = 'Valido'`,
+      [userId, salesIds]
+    );
+    return result.affectedRows;
+  },
+
   // Recalcula el distribuidor de todas las ventas cuyo IMEI exista en smartphones_database.
   // affectedRows de MySQL cuenta solo las filas cuyo valor realmente cambio.
   async refreshDistributors() {

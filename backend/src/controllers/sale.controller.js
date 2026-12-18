@@ -56,6 +56,15 @@ export const saleController = {
     res.json({ message: 'Venta actualizada correctamente' });
   },
 
+  async listRouteSales(req, res) {
+    res.json(await saleRepository.findRouteSales(req.user.userId));
+  },
+
+  async markUploadedXR(req, res) {
+    const updated = await saleRepository.markAsUploadedXR(req.user.userId, req.body.sales_ids);
+    res.json({ updated });
+  },
+
   async updateDistributors(_req, res) {
     const result = await saleRepository.refreshDistributors();
     res.json(result);

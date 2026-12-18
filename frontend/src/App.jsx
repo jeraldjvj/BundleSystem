@@ -9,6 +9,7 @@ import StoreList from './components/StoreList';
 import StoreForm from './components/StoreForm';
 import StoreImport from './components/StoreImport';
 import StoresInRouteList from './components/StoresInRouteList';
+import SalesCollector from './components/SalesCollector';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
 import ProjectForm from './components/ProjectForm';
@@ -778,6 +779,12 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'salesCollector' && user.levelUser !== 'Inspector' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <SalesCollector />
           </div>
         ) : null}
 
