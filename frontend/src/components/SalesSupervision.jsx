@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { saleService } from '../services/api';
 
+const dateDisplay = (t) => new Date(t).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const timeDisplay = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false });
+
 function SalesSupervision() {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +89,9 @@ function SalesSupervision() {
                   </div>
                   <div style={{ fontSize: '0.82rem', color: '#777', marginTop: '0.1rem' }}>
                     {sale.distributorName || 'No distributor'}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#999', marginTop: '0.15rem' }}>
+                    Fecha de venta: {dateDisplay(sale.creationTime)} {timeDisplay(sale.creationTime)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0, maxWidth: '40%' }}>
