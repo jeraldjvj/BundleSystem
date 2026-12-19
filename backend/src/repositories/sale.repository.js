@@ -119,6 +119,28 @@ export const saleRepository = {
     return rows;
   },
 
+  // Ventas con status 'Valido' de las tiendas en ruta de los usuarios del equipo de un City Manager
+  async findTeamPendingSales(cityManagerId) {
+    const [rows] = await pool.query(
+      `SELECT s.sales_id AS salesId, s.imei_1 AS imei1, s.distributor_name AS distributorName,
+        s.store_code AS storeCode, st.store_name AS storeName, s.creation_time AS creationTime,
+        CONCAT(ffup.first_name, ' ', ffup.last_name) AS ffName, ffu.mi_id AS ffMiId
+      FROM sales s
+      JOIN stores_in_route sir ON sir.store_code = s.store_code
+      JOIN user ffu ON ffu.user_id = sir.user_id
+      JOIN user_profile ffup ON ffup.user_id = ffu.user_id
+      LEFT JOIN stores st ON st.store_code = s.store_code
+      WHERE s.status = 'Valido'
+        AND ffup.head_in_charge = (
+          SELECT CONCAT(cmup.first_name, ' ', cmup.last_name)
+          FROM user_profile cmup WHERE cmup.user_id = ?
+        )
+      ORDER BY ffup.first_name, st.store_name, s.creation_time DESC`,
+      [cityManagerId]
+    );
+    return rows;
+  },
+
   // Marca ventas como 'Subido a XR' solo si son 'Valido' y pertenecen a la ruta del usuario
   async markAsUploadedXR(userId, salesIds) {
     const [result] = await pool.query(

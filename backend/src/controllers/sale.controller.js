@@ -60,6 +60,10 @@ export const saleController = {
     res.json(await saleRepository.findRouteSales(req.user.userId));
   },
 
+  async listTeamPending(req, res) {
+    res.json(await saleRepository.findTeamPendingSales(req.user.userId));
+  },
+
   async markUploadedXR(req, res) {
     const updated = await saleRepository.markAsUploadedXR(req.user.userId, req.body.sales_ids);
     res.json({ updated });

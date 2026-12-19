@@ -158,6 +158,7 @@ export const saleService = {
   createSale: (data) => api.post('/sales', data),
   updateDistributors: () => api.post('/sales/update-distributors'),
   getRouteSales: () => api.get('/sales/route'),
+  getTeamPendingSales: () => api.get('/sales/team-pending'),
   markUploadedXR: (data) => api.post('/sales/mark-uploaded-xr', data),
 };
 

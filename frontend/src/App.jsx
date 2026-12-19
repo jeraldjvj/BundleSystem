@@ -10,6 +10,7 @@ import StoreForm from './components/StoreForm';
 import StoreImport from './components/StoreImport';
 import StoresInRouteList from './components/StoresInRouteList';
 import SalesCollector from './components/SalesCollector';
+import SalesSupervision from './components/SalesSupervision';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
 import ProjectForm from './components/ProjectForm';
@@ -785,6 +786,17 @@ function AppContent() {
         {currentView === 'salesCollector' && user.levelUser !== 'Inspector' ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <SalesCollector />
+          </div>
+        ) : null}
+
+        {currentView === 'salesSupervision' && user.levelUser === 'City Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <SalesSupervision />
+          </div>
+        ) : currentView === 'salesSupervision' && user.levelUser !== 'City Manager' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel City Manager pueden acceder.</p>
           </div>
         ) : null}
 
