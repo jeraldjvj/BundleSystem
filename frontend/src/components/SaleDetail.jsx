@@ -74,6 +74,7 @@ function SaleDetail() {
     { key: 'imei', label: 'IMEI', value: s => s.imei1 },
     { key: 'modelo', label: 'Modelo', value: modelLabel },
     { key: 'tienda', label: 'Tienda', value: s => s.storeName || s.storeCode },
+    { key: 'ff', label: 'Encargado de FF', value: s => s.ffManagerName },
     { key: 'ciudad', label: 'Ciudad', value: s => s.city },
     { key: 'distribuidor', label: 'Distribuidor', value: s => s.distributorName },
     { key: 'estado', label: 'Estado', value: s => s.status },
@@ -122,6 +123,7 @@ function SaleDetail() {
       { label: 'Modelo Smartphone', value: modelLabel },
       { label: 'Nombre de Tienda', value: s => s.storeName },
       { label: 'Codigo de Tienda', value: s => s.storeCode },
+      { label: 'Encargado de FF', value: s => s.ffManagerName },
       { label: 'Ciudad', value: s => s.city, onlyAdmin: true },
       { label: 'Distribuidor', value: s => s.distributorName },
       { label: 'Estado', value: s => s.status },
@@ -325,6 +327,7 @@ function SaleDetail() {
                     <td style={{ padding: '0.5rem', color: '#666', fontFamily: 'monospace' }}>{s.imei1}</td>
                     <td style={{ padding: '0.5rem', color: '#666' }}>{modelLabel(s)}</td>
                     <td style={{ padding: '0.5rem', color: '#666' }}>{s.storeName || s.storeCode}</td>
+                    <td style={{ padding: '0.5rem', color: '#666' }}>{s.ffManagerName || '-'}</td>
                     {canSeeProfiles && <td style={{ padding: '0.5rem', color: '#666' }}>{s.city || '-'}</td>}
                     <td style={{ padding: '0.5rem', color: '#666' }}>{s.distributorName || '-'}</td>
                     <td style={{ padding: '0.5rem' }}>

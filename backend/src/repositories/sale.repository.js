@@ -73,12 +73,15 @@ export const saleRepository = {
         s.product_id AS productId, sm.model_name AS modelName, sm.ram, sm.rom,
         s.distributor_name AS distributorName, s.status,
         s.creation_time AS creationTime,
-        CONCAT(up.first_name, ' ', up.last_name) AS registered_by, u.mi_id
+        CONCAT(up.first_name, ' ', up.last_name) AS registered_by, u.mi_id,
+        CONCAT(fup.first_name, ' ', fup.last_name) AS ffManagerName
       FROM sales s
       LEFT JOIN stores st ON s.store_code = st.store_code
       LEFT JOIN smartphone_model sm ON s.product_id = sm.product_id
       LEFT JOIN user u ON s.user_id = u.user_id
       LEFT JOIN user_profile up ON s.user_id = up.user_id
+      LEFT JOIN stores_in_route sir ON sir.store_code = s.store_code
+      LEFT JOIN user_profile fup ON sir.user_id = fup.user_id
       ORDER BY s.creation_time DESC`
     );
     return rows;
