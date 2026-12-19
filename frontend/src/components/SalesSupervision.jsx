@@ -91,7 +91,7 @@ function SalesSupervision() {
                     {sale.distributorName || 'No distributor'}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#999', marginTop: '0.15rem' }}>
-                    Fecha de venta: {dateDisplay(sale.creationTime)} {timeDisplay(sale.creationTime)}
+                    {dateDisplay(sale.creationTime)} {timeDisplay(sale.creationTime)}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0, maxWidth: '40%' }}>
