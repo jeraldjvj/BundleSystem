@@ -133,7 +133,7 @@ export const saleRepository = {
       LEFT JOIN stores st ON st.store_code = s.store_code
       WHERE s.status = 'Valido'
         AND ffup.head_in_charge = ?
-      ORDER BY ffup.first_name, st.store_name, s.creation_time DESC`,
+      ORDER BY s.creation_time ASC, ffup.first_name, st.store_name`,
       [cityManagerName]
     );
     return rows;
