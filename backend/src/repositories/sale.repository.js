@@ -119,8 +119,9 @@ export const saleRepository = {
     return rows;
   },
 
-  // Ventas con status 'Valido' de las tiendas en ruta de los usuarios del equipo de un City Manager
-  async findTeamPendingSales(cityManagerId) {
+  // Ventas con status 'Valido' de las tiendas en ruta de los usuarios del equipo de un City Manager.
+  // Recibe el nombre completo del CM (el valor que los FF tienen en head_in_charge).
+  async findTeamPendingSales(cityManagerName) {
     const [rows] = await pool.query(
       `SELECT s.sales_id AS salesId, s.imei_1 AS imei1, s.distributor_name AS distributorName,
         s.store_code AS storeCode, st.store_name AS storeName, s.creation_time AS creationTime,
@@ -131,12 +132,9 @@ export const saleRepository = {
       JOIN user_profile ffup ON ffup.user_id = ffu.user_id
       LEFT JOIN stores st ON st.store_code = s.store_code
       WHERE s.status = 'Valido'
-        AND ffup.head_in_charge = (
-          SELECT CONCAT(cmup.first_name, ' ', cmup.last_name)
-          FROM user_profile cmup WHERE cmup.user_id = ?
-        )
+        AND ffup.head_in_charge = ?
       ORDER BY ffup.first_name, st.store_name, s.creation_time DESC`,
-      [cityManagerId]
+      [cityManagerName]
     );
     return rows;
   },

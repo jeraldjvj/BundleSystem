@@ -789,14 +789,14 @@ function AppContent() {
           </div>
         ) : null}
 
-        {currentView === 'salesSupervision' && user.levelUser === 'City Manager' ? (
+        {currentView === 'salesSupervision' && (user.levelUser === 'City Manager' || user.roleTitle?.toLowerCase() === 'trainer') ? (
           <div style={{ width: '100%', maxWidth: '100%' }}>
             <SalesSupervision />
           </div>
-        ) : currentView === 'salesSupervision' && user.levelUser !== 'City Manager' ? (
+        ) : currentView === 'salesSupervision' ? (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
-            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel City Manager pueden acceder.</p>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel City Manager o cargo Trainer pueden acceder.</p>
           </div>
         ) : null}
 

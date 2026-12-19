@@ -1,3 +1,4 @@
+import { pool } from '../config/database.js';
 import { saleRepository } from '../repositories/sale.repository.js';
 import { HttpError } from '../utils/HttpError.js';
 import { isValidImei } from '../utils/imei.js';
@@ -60,8 +61,20 @@ export const saleController = {
     res.json(await saleRepository.findRouteSales(req.user.userId));
   },
 
+  // City Manager supervisa a su equipo; un Trainer (role_title) supervisa al equipo del CM que tiene a cargo
   async listTeamPending(req, res) {
-    res.json(await saleRepository.findTeamPendingSales(req.user.userId));
+    const [[profile]] = await pool.query(
+      'SELECT first_name, last_name, role_title, head_in_charge FROM user_profile WHERE user_id = ?',
+      [req.user.userId]
+    );
+    let cmName = null;
+    if (req.user.levelUser === 'City Manager') {
+      cmName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim();
+    } else if ((profile?.role_title || '').toLowerCase() === 'trainer') {
+      cmName = (profile?.head_in_charge || '').trim();
+    }
+    if (!cmName) throw new HttpError(403, 'No tienes permisos para realizar esta acción.');
+    res.json(await saleRepository.findTeamPendingSales(cmName));
   },
 
   async markUploadedXR(req, res) {
