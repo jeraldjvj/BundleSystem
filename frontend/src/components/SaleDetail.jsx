@@ -124,6 +124,7 @@ function SaleDetail() {
       { label: 'Nombre de Tienda', value: s => s.storeName },
       { label: 'Codigo de Tienda', value: s => s.storeCode },
       { label: 'Encargado de FF', value: s => s.ffManagerName },
+      { label: 'MI ID de Encargado', value: s => s.ffManagerMiId },
       { label: 'Ciudad', value: s => s.city, onlyAdmin: true },
       { label: 'Distribuidor', value: s => s.distributorName },
       { label: 'Estado', value: s => s.status },
