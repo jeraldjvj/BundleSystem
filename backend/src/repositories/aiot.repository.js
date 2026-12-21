@@ -54,6 +54,18 @@ export const aiotRepository = {
     return rows;
   },
 
+  async createStoreAiot({ user_id, store_name, city, capacity, category, best_model }) {
+    // stores_aiot_id no es AUTO_INCREMENT en el esquema: se genera con MAX+1
+    const [[{ nextId }]] = await pool.query(
+      'SELECT COALESCE(MAX(stores_aiot_id), 0) + 1 AS nextId FROM stores_aiot'
+    );
+    await pool.query(
+      'INSERT INTO stores_aiot (stores_aiot_id, user_id, store_name, city, capacity, category, best_model) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [nextId, user_id, store_name, city, capacity ?? null, category || null, best_model || null]
+    );
+    return { storesAiotId: nextId, user_id, store_name, city, capacity, category, best_model };
+  },
+
   // Registros ST2 con usuario, modelo y tienda AIOT
   async findSt2Database() {
     const [rows] = await pool.query(

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middlewares/validate.js';
 import { aiotRepository } from '../repositories/aiot.repository.js';
+import { pool } from '../config/database.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { requireRole } from '../middlewares/requireRole.js';
 
@@ -23,8 +24,29 @@ router.post('/monthly-targets', requireRole('Office Manager'), validate(monthlyT
   res.status(201).json(await aiotRepository.createMonthlyTarget(req.body));
 }));
 
+// Areas disponibles segun los valores registrados en user_profile.department_area
+router.get('/areas', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
+  const [rows] = await pool.query(
+    "SELECT DISTINCT department_area FROM user_profile WHERE department_area IS NOT NULL AND department_area != '' ORDER BY department_area"
+  );
+  res.json(rows.map(r => r.department_area));
+}));
+
 router.get('/stores', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   res.json(await aiotRepository.findStoresAiot());
+}));
+
+const storeAiotSchema = z.object({
+  user_id: z.coerce.number().int().positive(),
+  store_name: z.string().min(1).max(80),
+  city: z.string().min(1).max(45),
+  capacity: z.coerce.number().int().min(0).nullish(),
+  category: z.enum(['S', 'A', 'B', 'C', 'D']).nullish(),
+  best_model: z.string().max(60).nullish(),
+});
+
+router.post('/stores', requireRole('Office Manager'), validate(storeAiotSchema), asyncHandler(async (req, res) => {
+  res.status(201).json(await aiotRepository.createStoreAiot(req.body));
 }));
 
 router.get('/models', requireRole('Office Manager'), asyncHandler(async (_req, res) => {

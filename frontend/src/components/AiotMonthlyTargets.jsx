@@ -24,6 +24,7 @@ function AiotMonthlyTargets() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [users, setUsers] = useState([]);
+  const [areas, setAreas] = useState([]);
   const [userSearch, setUserSearch] = useState('');
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [form, setForm] = useState({ userId: '', month: '', target: '', area: '' });
@@ -33,6 +34,7 @@ function AiotMonthlyTargets() {
 
   useEffect(() => {
     userService.getUsers().then(res => setUsers(res.data)).catch(() => {});
+    aiotService.getAreas().then(res => setAreas(res.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -60,7 +62,7 @@ function AiotMonthlyTargets() {
     if (!form.userId) return setFormError('Selecciona un usuario de la lista');
     if (!form.month) return setFormError('Selecciona el mes');
     if (form.target === '' || Number(form.target) < 0) return setFormError('Ingresa una meta válida');
-    if (!form.area.trim()) return setFormError('Ingresa el área');
+    if (!form.area) return setFormError('Selecciona el área');
     setSaving(true);
     setFormError('');
     try {
@@ -68,7 +70,7 @@ function AiotMonthlyTargets() {
         user_id: Number(form.userId),
         month: Number(form.month),
         target: Number(form.target),
-        area: form.area.trim(),
+        area: form.area,
       });
       setShowForm(false);
       setRefreshKey(k => k + 1);
@@ -162,11 +164,12 @@ function AiotMonthlyTargets() {
               </div>
               <div style={{ marginBottom: '1rem' }}>
                 <label style={labelStyle}>Área:</label>
-                <input
-                  type="text" maxLength={45} value={form.area}
-                  onChange={(e) => setForm(prev => ({ ...prev, area: e.target.value }))}
-                  placeholder="Ej: aiot" style={inputStyle}
-                />
+                <select value={form.area} onChange={(e) => setForm(prev => ({ ...prev, area: e.target.value }))} style={inputStyle}>
+                  <option value="">Selecciona el área</option>
+                  {areas.map(a => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
               </div>
               {formError && (
                 <div style={{ padding: '0.7rem 0.85rem', marginBottom: '1rem', backgroundColor: '#fdecea', color: '#c0392b', borderRadius: '8px', fontSize: '0.85rem' }}>

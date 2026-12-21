@@ -202,7 +202,9 @@ export const capaStoreService = {
 };
 
 export const aiotService = {
+  getAreas: () => api.get('/aiot/areas'),
   getStores: () => api.get('/aiot/stores'),
+  createStore: (data) => api.post('/aiot/stores', data),
   getMonthlyTargets: () => api.get('/aiot/monthly-targets'),
   createMonthlyTarget: (data) => api.post('/aiot/monthly-targets', data),
   getModels: () => api.get('/aiot/models'),
