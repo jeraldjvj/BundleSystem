@@ -61,6 +61,18 @@ router.post('/stores', requireRole('Office Manager'), validate(storeAiotSchema),
   res.status(201).json(await aiotRepository.createStoreAiot(req.body));
 }));
 
+router.patch('/stores/:id', requireRole('Office Manager'), validate(storeAiotSchema), asyncHandler(async (req, res) => {
+  const updated = await aiotRepository.updateStoreAiot(req.params.id, req.body);
+  if (!updated) throw new HttpError(404, 'Tienda no encontrada');
+  res.json({ message: 'Tienda actualizada correctamente' });
+}));
+
+router.delete('/stores/:id', requireRole('Office Manager'), asyncHandler(async (req, res) => {
+  const deleted = await aiotRepository.removeStoreAiot(req.params.id);
+  if (!deleted) throw new HttpError(404, 'Tienda no encontrada');
+  res.json({ message: 'Tienda eliminada correctamente' });
+}));
+
 router.get('/models', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   res.json(await aiotRepository.findAiotModels());
 }));

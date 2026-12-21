@@ -69,7 +69,7 @@ export const aiotRepository = {
   // Tiendas AIOT con el usuario responsable
   async findStoresAiot() {
     const [rows] = await pool.query(
-      `SELECT sa.stores_aiot_id AS storesAiotId, sa.store_name AS storeName, sa.city,
+      `SELECT sa.stores_aiot_id AS storesAiotId, sa.user_id AS userId, sa.store_name AS storeName, sa.city,
         sa.capacity, sa.category, sa.best_model AS bestModel,
         u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName
       FROM stores_aiot sa
@@ -90,6 +90,19 @@ export const aiotRepository = {
       [nextId, user_id, store_name, city, capacity ?? null, category || null, best_model || null]
     );
     return { storesAiotId: nextId, user_id, store_name, city, capacity, category, best_model };
+  },
+
+  async updateStoreAiot(storesAiotId, { user_id, store_name, city, capacity, category, best_model }) {
+    const [result] = await pool.query(
+      'UPDATE stores_aiot SET user_id = ?, store_name = ?, city = ?, capacity = ?, category = ?, best_model = ? WHERE stores_aiot_id = ?',
+      [user_id, store_name, city, capacity ?? null, category || null, best_model || null, storesAiotId]
+    );
+    return result.affectedRows > 0;
+  },
+
+  async removeStoreAiot(storesAiotId) {
+    const [result] = await pool.query('DELETE FROM stores_aiot WHERE stores_aiot_id = ?', [storesAiotId]);
+    return result.affectedRows > 0;
   },
 
   // Registros ST2 con usuario, modelo y tienda AIOT
