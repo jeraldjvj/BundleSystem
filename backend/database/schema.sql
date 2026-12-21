@@ -415,6 +415,7 @@ CREATE TABLE `aiot_model` (
 CREATE TABLE `st2_database` (
   `st2_database_id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` bigint NOT NULL,
+  `stores_aiot_id` int NOT NULL,
   `aiot_model_id` int NOT NULL,
   `qty` int NOT NULL,
   `create_time` timestamp NOT NULL,
@@ -422,8 +423,26 @@ CREATE TABLE `st2_database` (
   PRIMARY KEY (`st2_database_id`),
   KEY `user_id_fk_st2_idx` (`user_id`),
   KEY `aiot_model_id_fk_st2_idx` (`aiot_model_id`),
+  KEY `stores_aiot_id_fk_st2_idx` (`stores_aiot_id`),
   CONSTRAINT `aiot_model_id_fk_st2` FOREIGN KEY (`aiot_model_id`) REFERENCES `aiot_model` (`aiot_model_id`),
+  CONSTRAINT `stores_aiot_id_fk_st2` FOREIGN KEY (`stores_aiot_id`) REFERENCES `stores_aiot` (`stores_aiot_id`),
   CONSTRAINT `user_id_fk_st2` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`stores_aiot`
+-- -----------------------------------------------------
+CREATE TABLE `stores_aiot` (
+  `stores_aiot_id` int NOT NULL,
+  `user_id` bigint NOT NULL,
+  `store_name` varchar(80) NOT NULL,
+  `city` varchar(45) NOT NULL,
+  `capacity` int DEFAULT NULL,
+  `category` enum('S','A','B','C','D') DEFAULT NULL,
+  `best_model` varchar(60) DEFAULT NULL,
+  PRIMARY KEY (`stores_aiot_id`),
+  KEY `user_id_fk_stores_aiot_idx` (`user_id`),
+  CONSTRAINT `user_id_fk_stores_aiot` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 

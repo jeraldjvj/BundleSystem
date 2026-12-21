@@ -7,6 +7,8 @@ const timeDisplay = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-di
 const columns = [
   { key: 'userName', label: 'Nombre de Usuario', value: r => r.userName || '' },
   { key: 'miId', label: 'MI ID', value: r => r.miId || '' },
+  { key: 'storeName', label: 'Tienda AIOT', value: r => r.storeName || '', tdStyle: { fontWeight: 500 } },
+  { key: 'storeCity', label: 'Ciudad', value: r => r.storeCity || '' },
   { key: 'nameModel', label: 'Modelo', value: r => r.nameModel || '', tdStyle: { color: '#1a2340', fontWeight: 600 } },
   { key: 'productId', label: 'Product ID', value: r => r.productId || '' },
   { key: 'qty', label: 'Cantidad', value: r => r.qty ?? '' },

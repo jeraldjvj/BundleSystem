@@ -10,6 +10,10 @@ router.get('/monthly-targets', requireRole('Office Manager'), asyncHandler(async
   res.json(await aiotRepository.findMonthlyTargets());
 }));
 
+router.get('/stores', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
+  res.json(await aiotRepository.findStoresAiot());
+}));
+
 router.get('/models', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   res.json(await aiotRepository.findAiotModels());
 }));
