@@ -185,9 +185,7 @@ function St2Upload() {
               <div key={line.key} style={{ marginBottom: idx === lines.length - 1 ? '0.4rem' : '0.9rem' }}>
                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                   <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                    <label style={labelStyle}>
-                      Modelo AIOT{lines.length > 1 ? ` ${idx + 1}` : ''}:
-                    </label>
+                    {idx === 0 && <label style={labelStyle}>Modelo AIOT:</label>}
                     <input
                       type="text"
                       value={line.selectedModel ? line.selectedModel.nameModel : line.modelSearch}
@@ -219,7 +217,7 @@ function St2Upload() {
 
                   {/* Cantidad con stepper de 1 en 1 */}
                   <div style={{ flexShrink: 0 }}>
-                    <label style={labelStyle}>Cantidad:</label>
+                    {idx === 0 && <label style={labelStyle}>Cantidad:</label>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <input
                         type="text"
