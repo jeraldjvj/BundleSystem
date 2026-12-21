@@ -106,6 +106,24 @@ router.get('/st2-database', requireRole('Office Manager'), asyncHandler(async (_
 }));
 
 // Datos para el formulario Subir ST2 TV: tiendas AIOT propias + catalogo de modelos (cualquier usuario autenticado)
+const st2EditSchema = z.object({
+  stores_aiot_id: z.coerce.number().int().positive(),
+  aiot_model_id: z.coerce.number().int().positive(),
+  qty: z.coerce.number().int().positive(),
+});
+
+router.patch('/st2/:id', requireRole('Office Manager'), validate(st2EditSchema), asyncHandler(async (req, res) => {
+  const updated = await aiotRepository.updateSt2Record(req.params.id, req.body);
+  if (!updated) throw new HttpError(404, 'Registro no encontrado');
+  res.json({ message: 'Registro actualizado correctamente' });
+}));
+
+router.delete('/st2/:id', requireRole('Office Manager'), asyncHandler(async (req, res) => {
+  const deleted = await aiotRepository.deleteSt2Record(req.params.id);
+  if (!deleted) throw new HttpError(404, 'Registro no encontrado');
+  res.json({ message: 'Registro eliminado correctamente' });
+}));
+
 router.get('/st2-form-data', asyncHandler(async (req, res) => {
   const [stores, models] = await Promise.all([
     aiotRepository.findStoresAiotByUser(req.user.userId),

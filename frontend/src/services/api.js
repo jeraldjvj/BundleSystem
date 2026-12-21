@@ -216,6 +216,8 @@ export const aiotService = {
   updateModel: (id, data) => api.patch('/aiot/models/' + id, data),
   deleteModel: (id) => api.delete('/aiot/models/' + id),
   getSt2Database: () => api.get('/aiot/st2-database'),
+    updateSt2: (id, data) => api.patch(`/aiot/st2/${id}`, data),
+    deleteSt2: (id) => api.delete(`/aiot/st2/${id}`),
   getSt2FormData: () => api.get('/aiot/st2-form-data'),
   createSt2Record: (formData) => api.post('/aiot/st2', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };

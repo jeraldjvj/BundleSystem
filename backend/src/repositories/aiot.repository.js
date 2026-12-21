@@ -150,6 +150,7 @@ export const aiotRepository = {
   async findSt2Database() {
     const [rows] = await pool.query(
       `SELECT st2.st2_database_id AS st2DatabaseId, st2.qty, st2.create_time AS createTime, st2.photo_evidence AS photoEvidence,
+        st2.stores_aiot_id AS storesAiotId, st2.aiot_model_id AS aiotModelId,
         u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName,
         am.name_model AS nameModel, am.product_id AS productId,
         sa.store_name AS storeName, sa.city AS storeCity
@@ -161,5 +162,18 @@ export const aiotRepository = {
       ORDER BY st2.create_time DESC`
     );
     return rows;
+  },
+
+  async updateSt2Record(id, data) {
+    const [result] = await pool.query(
+      'UPDATE st2_database SET stores_aiot_id = ?, aiot_model_id = ?, qty = ? WHERE st2_database_id = ?',
+      [data.stores_aiot_id, data.aiot_model_id, data.qty, id]
+    );
+    return result.affectedRows > 0;
+  },
+
+  async deleteSt2Record(id) {
+    const [result] = await pool.query('DELETE FROM st2_database WHERE st2_database_id = ?', [id]);
+    return result.affectedRows > 0;
   },
 };
