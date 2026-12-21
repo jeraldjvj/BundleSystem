@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { aiotService } from '../services/api';
+import { compressImage } from '../utils/imageCompression';
 
 const inputStyle = {
   width: '100%', padding: '0.7rem 0.9rem', border: '1px solid #e0e0e0', borderRadius: '10px',
@@ -76,11 +77,12 @@ function St2Upload() {
     (m.boxCode || '').toLowerCase().includes(line.modelSearch.toLowerCase())
   ).slice(0, 10);
 
-  const handlePhoto = (e) => {
+  const handlePhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPhoto(file);
-    setPhotoPreview(URL.createObjectURL(file));
+    const compressed = await compressImage(file);
+    setPhoto(compressed);
+    setPhotoPreview(URL.createObjectURL(compressed));
   };
 
   const resetForm = () => {
