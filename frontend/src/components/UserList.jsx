@@ -20,7 +20,7 @@ function UserList({ onEdit, onRefresh, onCreate }) {
     { key: 'miId', label: 'MI ID', value: u => u.miId || '' },
     { key: 'email', label: 'Email', value: u => u.email || '' },
     { key: 'levelUser', label: 'Nivel', value: u => u.levelUser || '' },
-    { key: 'departmentArea', label: 'Departamento', value: u => u.departmentArea || '' },
+    { key: 'departmentArea', label: 'Área', value: u => u.departmentArea || '' },
     { key: 'city', label: 'Ciudad', value: u => u.city || '' },
     { key: 'status', label: 'Estado', value: u => u.status || '' },
   ];

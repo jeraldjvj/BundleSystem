@@ -489,7 +489,7 @@ function UserForm({ user, onSave, onCancel }) {
                   required maxLength={45} style={inputStyle} />
               </div>
               <div>
-                <label htmlFor="department_area" style={labelStyle}>Departamento / Área:</label>
+                <label htmlFor="department_area" style={labelStyle}>Área:</label>
                 <input type="text" id="department_area" name="department_area" value={formData.department_area} onChange={handleChange}
                   maxLength={45} placeholder="smartphones" style={inputStyle} />
               </div>
