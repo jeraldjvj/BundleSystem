@@ -384,6 +384,49 @@ CREATE TABLE `stores_in_route` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
+-- -----------------------------------------------------
+-- Table `bundle_system`.`monthly_target`
+-- -----------------------------------------------------
+CREATE TABLE `monthly_target` (
+  `monthly_target_id` int NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `month` int NOT NULL,
+  `target` int NOT NULL,
+  `area` varchar(45) NOT NULL,
+  PRIMARY KEY (`monthly_target_id`),
+  KEY `user_id_fk_tgt_idx` (`user_id`),
+  CONSTRAINT `user_id_fk_tgt` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`aiot_model`
+-- -----------------------------------------------------
+CREATE TABLE `aiot_model` (
+  `aiot_model_id` int NOT NULL AUTO_INCREMENT,
+  `product_id` varchar(45) NOT NULL,
+  `name_model` varchar(80) NOT NULL,
+  `box_code` varchar(45) NOT NULL,
+  PRIMARY KEY (`aiot_model_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- -----------------------------------------------------
+-- Table `bundle_system`.`st2_database`
+-- -----------------------------------------------------
+CREATE TABLE `st2_database` (
+  `st2_database_id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `aiot_model_id` int NOT NULL,
+  `qty` int NOT NULL,
+  `create_time` timestamp NOT NULL,
+  `photo_evidence` varchar(255) NOT NULL,
+  PRIMARY KEY (`st2_database_id`),
+  KEY `user_id_fk_st2_idx` (`user_id`),
+  KEY `aiot_model_id_fk_st2_idx` (`aiot_model_id`),
+  CONSTRAINT `aiot_model_id_fk_st2` FOREIGN KEY (`aiot_model_id`) REFERENCES `aiot_model` (`aiot_model_id`),
+  CONSTRAINT `user_id_fk_st2` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;

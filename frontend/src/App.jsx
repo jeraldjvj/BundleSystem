@@ -11,6 +11,9 @@ import StoreImport from './components/StoreImport';
 import StoresInRouteList from './components/StoresInRouteList';
 import SalesCollector from './components/SalesCollector';
 import SalesSupervision from './components/SalesSupervision';
+import AiotMonthlyTargets from './components/AiotMonthlyTargets';
+import AiotModels from './components/AiotModels';
+import AiotSt2Database from './components/AiotSt2Database';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
 import ProjectForm from './components/ProjectForm';
@@ -797,6 +800,19 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel City Manager o cargo Trainer pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {['aiotMonthlyTargets', 'aiotModels', 'aiotSt2Database'].includes(currentView) && user.levelUser === 'Office Manager' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            {currentView === 'aiotMonthlyTargets' && <AiotMonthlyTargets />}
+            {currentView === 'aiotModels' && <AiotModels />}
+            {currentView === 'aiotSt2Database' && <AiotSt2Database />}
+          </div>
+        ) : ['aiotMonthlyTargets', 'aiotModels', 'aiotSt2Database'].includes(currentView) ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
           </div>
         ) : null}
 

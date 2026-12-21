@@ -201,6 +201,12 @@ export const capaStoreService = {
   deleteCapaStore: (id) => api.delete(`/capa-stores/${id}`),
 };
 
+export const aiotService = {
+  getMonthlyTargets: () => api.get('/aiot/monthly-targets'),
+  getModels: () => api.get('/aiot/models'),
+  getSt2Database: () => api.get('/aiot/st2-database'),
+};
+
 export const storesInRouteService = {
   getAll: () => api.get('/stores-in-route'),
   getMine: () => api.get('/stores-in-route/mine'),

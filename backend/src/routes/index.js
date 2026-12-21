@@ -18,6 +18,7 @@ import brandModelRoutes from './brandModel.routes.js';
 import capaStoreRoutes from './capaStore.routes.js';
 import capaDatabaseRoutes from './capaDatabase.routes.js';
 import storesInRouteRoutes from './storesInRoute.routes.js';
+import aiotRoutes from './aiot.routes.js';
 import { pool } from '../config/database.js';
 import { HttpError } from '../utils/HttpError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -242,5 +243,6 @@ router.use('/brand-models', brandModelRoutes);
 router.use('/capa-stores', capaStoreRoutes);
 router.use('/capa-database', capaDatabaseRoutes);
 router.use('/stores-in-route', storesInRouteRoutes);
+router.use('/aiot', aiotRoutes);
 
 export default router;
