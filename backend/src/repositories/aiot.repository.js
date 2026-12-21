@@ -4,7 +4,7 @@ export const aiotRepository = {
   // Metas mensuales con datos del usuario asignado
   async findMonthlyTargets() {
     const [rows] = await pool.query(
-      `SELECT mt.monthly_target_id AS monthlyTargetId, mt.month, mt.target, mt.area,
+      `SELECT mt.monthly_target_id AS monthlyTargetId, mt.user_id AS userId, mt.month, mt.target, mt.area,
         u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName
       FROM monthly_target mt
       LEFT JOIN user u ON u.user_id = mt.user_id
@@ -30,6 +30,19 @@ export const aiotRepository = {
       [user_id, month, target, area]
     );
     return { monthlyTargetId: result.insertId, user_id, month, target, area };
+  },
+
+  async updateMonthlyTarget(monthlyTargetId, { user_id, month, target, area }) {
+    const [result] = await pool.query(
+      'UPDATE monthly_target SET user_id = ?, month = ?, target = ?, area = ? WHERE monthly_target_id = ?',
+      [user_id, month, target, area, monthlyTargetId]
+    );
+    return result.affectedRows > 0;
+  },
+
+  async removeMonthlyTarget(monthlyTargetId) {
+    const [result] = await pool.query('DELETE FROM monthly_target WHERE monthly_target_id = ?', [monthlyTargetId]);
+    return result.affectedRows > 0;
   },
 
   async createAiotModel({ product_id, name_model, box_code }) {

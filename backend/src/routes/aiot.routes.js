@@ -24,6 +24,18 @@ router.post('/monthly-targets', requireRole('Office Manager'), validate(monthlyT
   res.status(201).json(await aiotRepository.createMonthlyTarget(req.body));
 }));
 
+router.patch('/monthly-targets/:id', requireRole('Office Manager'), validate(monthlyTargetSchema), asyncHandler(async (req, res) => {
+  const updated = await aiotRepository.updateMonthlyTarget(req.params.id, req.body);
+  if (!updated) throw new HttpError(404, 'Meta no encontrada');
+  res.json({ message: 'Meta actualizada correctamente' });
+}));
+
+router.delete('/monthly-targets/:id', requireRole('Office Manager'), asyncHandler(async (req, res) => {
+  const deleted = await aiotRepository.removeMonthlyTarget(req.params.id);
+  if (!deleted) throw new HttpError(404, 'Meta no encontrada');
+  res.json({ message: 'Meta eliminada correctamente' });
+}));
+
 // Areas disponibles segun los valores registrados en user_profile.department_area
 router.get('/areas', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   const [rows] = await pool.query(
