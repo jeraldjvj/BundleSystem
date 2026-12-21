@@ -192,7 +192,7 @@ function St2Upload() {
                       onChange={(e) => updateLine(line.key, { selectedModel: null, modelSearch: e.target.value, showDropdown: true })}
                       onFocus={() => updateLine(line.key, { showDropdown: true })}
                       placeholder="Filtrar y buscar modelo..."
-                      style={inputStyle}
+                      style={{ ...inputStyle, height: '44px', padding: '0.7rem 0.9rem' }}
                     />
                     {line.showDropdown && !line.selectedModel && (
                       <div style={{ position: 'absolute', left: 0, right: 0, zIndex: 500, border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '0.4rem', maxHeight: '230px', overflowY: 'auto', backgroundColor: 'white', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
@@ -226,8 +226,8 @@ function St2Upload() {
                         value={line.qty}
                         onChange={(e) => updateLine(line.key, { qty: e.target.value.replace(/\D/g, '').slice(0, 4) })}
                         style={{
-                          width: '52px', padding: '0.6rem 0.3rem', textAlign: 'center',
-                          border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.95rem',
+                          width: '52px', height: '44px', padding: '0.7rem 0.3rem', textAlign: 'center',
+                          border: '1px solid #e0e0e0', borderRadius: '10px', fontSize: '0.95rem',
                           backgroundColor: '#f8f9fa', color: '#333', outline: 'none', boxSizing: 'border-box'
                         }}
                       />
@@ -268,7 +268,7 @@ function St2Upload() {
                       onClick={() => removeLine(line.key)}
                       title="Quitar este modelo"
                       style={{
-                        marginTop: '1.65rem', flexShrink: 0, width: '28px', height: '28px', borderRadius: '8px',
+                        marginTop: idx === 0 ? '1.95rem' : '0.5rem', flexShrink: 0, width: '28px', height: '28px', borderRadius: '8px',
                         border: '1px solid #dc3545', backgroundColor: 'transparent', color: '#dc3545',
                         cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0
                       }}
