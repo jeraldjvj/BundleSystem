@@ -113,6 +113,29 @@ export const aiotRepository = {
     return { st2DatabaseId: result.insertId };
   },
 
+  // Varias filas de un mismo registro ST2: misma tienda, misma foto, distinto modelo/cantidad
+  async createSt2RecordsBulk(userId, storesAiotId, lines, photoEvidence) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const ids = [];
+      for (const line of lines) {
+        const [result] = await connection.query(
+          'INSERT INTO st2_database (user_id, stores_aiot_id, aiot_model_id, qty, create_time, photo_evidence) VALUES (?, ?, ?, ?, NOW(), ?)',
+          [userId, storesAiotId, line.aiot_model_id, line.qty, photoEvidence]
+        );
+        ids.push(result.insertId);
+      }
+      await connection.commit();
+      return { count: ids.length };
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
   // Tiendas AIOT asignadas a un usuario (su ruta)
   async findStoresAiotByUser(userId) {
     const [rows] = await pool.query(

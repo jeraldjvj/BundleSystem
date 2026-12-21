@@ -7,6 +7,9 @@ const inputStyle = {
 };
 const labelStyle = { display: 'block', marginBottom: '0.4rem', fontWeight: 'bold', fontSize: '0.85rem', color: '#333' };
 
+let lineSeq = 1;
+const newLine = () => ({ key: lineSeq++, modelSearch: '', selectedModel: null, qty: '1', showDropdown: false });
+
 function St2Upload() {
   const [stores, setStores] = useState([]);
   const [models, setModels] = useState([]);
@@ -17,16 +20,12 @@ function St2Upload() {
   const [showStoreDropdown, setShowStoreDropdown] = useState(false);
   const [selectedStore, setSelectedStore] = useState(null);
   const storeRef = useRef(null);
+  const linesRef = useRef(null);
 
-  const [modelSearch, setModelSearch] = useState('');
-  const [showModelDropdown, setShowModelDropdown] = useState(false);
-  const [selectedModel, setSelectedModel] = useState(null);
-  const modelRef = useRef(null);
+  const [lines, setLines] = useState([newLine()]);
 
-  const [qty, setQty] = useState('1');
   const [photo, setPhoto] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
-  const fileRef = useRef(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -50,21 +49,31 @@ function St2Upload() {
   useEffect(() => {
     const onClickOutside = (e) => {
       if (storeRef.current && !storeRef.current.contains(e.target)) setShowStoreDropdown(false);
-      if (modelRef.current && !modelRef.current.contains(e.target)) setShowModelDropdown(false);
+      if (linesRef.current && !linesRef.current.contains(e.target)) {
+        setLines(prev => prev.map(l => l.showDropdown ? { ...l, showDropdown: false } : l));
+      }
     };
     document.addEventListener('mousedown', onClickOutside);
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
+
+  const updateLine = (key, patch) => {
+    setLines(prev => prev.map(l => l.key === key ? { ...l, ...patch } : l));
+  };
+
+  const addLine = () => setLines(prev => [...prev, newLine()]);
+
+  const removeLine = (key) => setLines(prev => prev.filter(l => l.key !== key));
 
   const filteredStores = stores.filter(s =>
     (s.storeName || '').toLowerCase().includes(storeSearch.toLowerCase()) ||
     (s.city || '').toLowerCase().includes(storeSearch.toLowerCase())
   ).slice(0, 10);
 
-  const filteredModels = models.filter(m =>
-    (m.nameModel || '').toLowerCase().includes(modelSearch.toLowerCase()) ||
-    String(m.productId || '').toLowerCase().includes(modelSearch.toLowerCase()) ||
-    (m.boxCode || '').toLowerCase().includes(modelSearch.toLowerCase())
+  const modelsForLine = (line) => models.filter(m =>
+    (m.nameModel || '').toLowerCase().includes(line.modelSearch.toLowerCase()) ||
+    String(m.productId || '').toLowerCase().includes(line.modelSearch.toLowerCase()) ||
+    (m.boxCode || '').toLowerCase().includes(line.modelSearch.toLowerCase())
   ).slice(0, 10);
 
   const handlePhoto = (e) => {
@@ -77,12 +86,9 @@ function St2Upload() {
   const resetForm = () => {
     setSelectedStore(null);
     setStoreSearch('');
-    setSelectedModel(null);
-    setModelSearch('');
-    setQty('1');
+    setLines([newLine()]);
     setPhoto(null);
     setPhotoPreview('');
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   const handleSubmit = async (e) => {
@@ -90,19 +96,18 @@ function St2Upload() {
     setError('');
     setSuccess('');
     if (!selectedStore) return setError('Selecciona una tienda de tu ruta');
-    if (!selectedModel) return setError('Selecciona un modelo AIOT');
-    if (!qty || Number(qty) <= 0) return setError('Ingresa una cantidad válida');
+    if (lines.some(l => !l.selectedModel)) return setError('Selecciona el modelo en todas las filas o quita las que estén vacías');
+    if (lines.some(l => !l.qty || Number(l.qty) <= 0)) return setError('Ingresa una cantidad válida en todas las filas');
     if (!photo) return setError('Sube la evidencia fotográfica');
 
     setSaving(true);
     try {
       const data = new FormData();
       data.append('stores_aiot_id', selectedStore.storesAiotId);
-      data.append('aiot_model_id', selectedModel.aiotModelId);
-      data.append('qty', Number(qty));
+      data.append('lines', JSON.stringify(lines.map(l => ({ aiot_model_id: l.selectedModel.aiotModelId, qty: Number(l.qty) }))));
       data.append('photo', photo);
-      await aiotService.createSt2Record(data);
-      setSuccess(`Registro guardado: ${selectedStore.storeName} — ${selectedModel.nameModel} (x${qty})`);
+      const res = await aiotService.createSt2Record(data);
+      setSuccess(`${res.data.count || lines.length} registro(s) guardados en ${selectedStore.storeName}`);
       resetForm();
     } catch (err) {
       setError(err.response?.data?.error || 'No se pudo guardar el registro');
@@ -172,84 +177,130 @@ function St2Upload() {
             )}
           </div>
 
-          {/* Modelo + Cantidad en la misma fila */}
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '1.1rem' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 0 }} ref={modelRef}>
-            <label style={labelStyle}>Modelo AIOT:</label>
-            <input
-              type="text"
-              value={selectedModel ? selectedModel.nameModel : modelSearch}
-              onChange={(e) => { setSelectedModel(null); setModelSearch(e.target.value); setShowModelDropdown(true); }}
-              onFocus={() => setShowModelDropdown(true)}
-              placeholder="Filtrar y buscar modelo..."
-              style={inputStyle}
-            />
-            {showModelDropdown && !selectedModel && (
-              <div style={{ border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '0.4rem', maxHeight: '230px', overflowY: 'auto', backgroundColor: 'white', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
-                {filteredModels.map(m => (
-                  <div
-                    key={m.aiotModelId}
-                    onClick={() => { setSelectedModel(m); setShowModelDropdown(false); }}
-                    style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                  >
-                    <div style={{ fontWeight: 600, color: '#1a2340', fontSize: '0.9rem' }}>{m.nameModel}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#888' }}>Product ID: {m.productId} — {m.boxCode}</div>
+          {/* Lineas de Modelo + Cantidad */}
+          <div ref={linesRef}>
+            {lines.map((line, idx) => (
+              <div key={line.key} style={{ marginBottom: idx === lines.length - 1 ? '0.4rem' : '0.9rem' }}>
+                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                  <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                    <label style={labelStyle}>
+                      Modelo AIOT{lines.length > 1 ? ` ${idx + 1}` : ''}:
+                    </label>
+                    <input
+                      type="text"
+                      value={line.selectedModel ? line.selectedModel.nameModel : line.modelSearch}
+                      onChange={(e) => updateLine(line.key, { selectedModel: null, modelSearch: e.target.value, showDropdown: true })}
+                      onFocus={() => updateLine(line.key, { showDropdown: true })}
+                      placeholder="Filtrar y buscar modelo..."
+                      style={inputStyle}
+                    />
+                    {line.showDropdown && !line.selectedModel && (
+                      <div style={{ position: 'absolute', left: 0, right: 0, zIndex: 500, border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '0.4rem', maxHeight: '230px', overflowY: 'auto', backgroundColor: 'white', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                        {modelsForLine(line).map(m => (
+                          <div
+                            key={m.aiotModelId}
+                            onClick={() => updateLine(line.key, { selectedModel: m, showDropdown: false })}
+                            style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                          >
+                            <div style={{ fontWeight: 600, color: '#1a2340', fontSize: '0.9rem' }}>{m.nameModel}</div>
+                            <div style={{ fontSize: '0.78rem', color: '#888' }}>Product ID: {m.productId} — {m.boxCode}</div>
+                          </div>
+                        ))}
+                        {modelsForLine(line).length === 0 && (
+                          <div style={{ padding: '0.85rem', color: '#888', fontSize: '0.85rem' }}>No se encontraron modelos</div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                ))}
-                {filteredModels.length === 0 && (
-                  <div style={{ padding: '0.85rem', color: '#888', fontSize: '0.85rem' }}>No se encontraron modelos</div>
-                )}
+
+                  {/* Cantidad con stepper de 1 en 1 */}
+                  <div style={{ flexShrink: 0 }}>
+                    <label style={labelStyle}>Cantidad:</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={line.qty}
+                        onChange={(e) => updateLine(line.key, { qty: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                        style={{
+                          width: '52px', padding: '0.6rem 0.3rem', textAlign: 'center',
+                          border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.95rem',
+                          backgroundColor: '#f8f9fa', color: '#333', outline: 'none', boxSizing: 'border-box'
+                        }}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <button
+                          type="button"
+                          onClick={() => updateLine(line.key, { qty: String((parseInt(line.qty, 10) || 0) + 1) })}
+                          title="Aumentar"
+                          style={{
+                            width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                            border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white', cursor: 'pointer', color: '#555', padding: 0
+                          }}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateLine(line.key, { qty: String(Math.max(1, (parseInt(line.qty, 10) || 1) - 1)) })}
+                          title="Disminuir"
+                          disabled={(parseInt(line.qty, 10) || 1) <= 1}
+                          style={{
+                            width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                            border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white',
+                            cursor: (parseInt(line.qty, 10) || 1) <= 1 ? 'not-allowed' : 'pointer', color: '#555', padding: 0,
+                            opacity: (parseInt(line.qty, 10) || 1) <= 1 ? 0.4 : 1
+                          }}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quitar fila extra */}
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeLine(line.key)}
+                      title="Quitar este modelo"
+                      style={{
+                        marginTop: '1.65rem', flexShrink: 0, width: '28px', height: '28px', borderRadius: '8px',
+                        border: '1px solid #dc3545', backgroundColor: 'transparent', color: '#dc3545',
+                        cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0
+                      }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
+            ))}
           </div>
 
-          {/* Cantidad con stepper de 1 en 1 */}
-          <div style={{ flexShrink: 0 }}>
-            <label style={labelStyle}>Cantidad:</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={qty}
-                onChange={(e) => setQty(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                style={{
-                  width: '52px', padding: '0.6rem 0.3rem', textAlign: 'center',
-                  border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.95rem',
-                  backgroundColor: '#f8f9fa', color: '#333', outline: 'none', boxSizing: 'border-box'
-                }}
-              />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <button
-                  type="button"
-                  onClick={() => setQty(String((parseInt(qty, 10) || 0) + 1))}
-                  title="Aumentar"
-                  style={{
-                    width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white', cursor: 'pointer', color: '#555', padding: 0
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQty(String(Math.max(1, (parseInt(qty, 10) || 1) - 1)))}
-                  title="Disminuir"
-                  disabled={(parseInt(qty, 10) || 1) <= 1}
-                  style={{
-                    width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white',
-                    cursor: (parseInt(qty, 10) || 1) <= 1 ? 'not-allowed' : 'pointer', color: '#555', padding: 0,
-                    opacity: (parseInt(qty, 10) || 1) <= 1 ? 0.4 : 1
-                  }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* Agregar modelo */}
+          <div style={{ marginBottom: '1.1rem' }}>
+            <button
+              type="button"
+              onClick={addLine}
+              disabled={lines.length >= 20}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                padding: '0.5rem 0.95rem', borderRadius: '10px', cursor: 'pointer',
+                fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#eef2fb', color: '#2d3f6e',
+                border: '1px solid #c7d3f0'
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Agregar Modelo
+            </button>
           </div>
 
           {/* Evidencia fotografica */}

@@ -121,13 +121,40 @@ router.post('/st2', uploadPicture.single('photo'), asyncHandler(async (req, res)
   const aiotModelId = Number(req.body.aiot_model_id);
   const qty = Number(req.body.qty);
   if (!Number.isInteger(storesAiotId) || storesAiotId <= 0) throw new HttpError(400, 'Selecciona una tienda válida');
-  if (!Number.isInteger(aiotModelId) || aiotModelId <= 0) throw new HttpError(400, 'Selecciona un modelo válido');
-  if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'La cantidad debe ser un entero mayor a 0');
+  if (!req.body.lines) {
+    if (!Number.isInteger(aiotModelId) || aiotModelId <= 0) throw new HttpError(400, 'Selecciona un modelo válido');
+    if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'La cantidad debe ser un entero mayor a 0');
+  }
 
   // La tienda debe pertenecer a la ruta del propio usuario
   const myStores = await aiotRepository.findStoresAiotByUser(req.user.userId);
   if (!myStores.some(st => Number(st.storesAiotId) === storesAiotId)) {
     throw new HttpError(403, 'Esa tienda no está asignada a tu ruta');
+  }
+
+  // Modo multiple: 'lines' es un JSON con [{ aiot_model_id, qty }, ...] que comparten tienda y foto
+  if (req.body.lines) {
+    let lines;
+    try {
+      lines = JSON.parse(req.body.lines);
+    } catch {
+      throw new HttpError(400, 'El formato de los modelos es inválido');
+    }
+    if (!Array.isArray(lines) || lines.length === 0 || lines.length > 20) {
+      throw new HttpError(400, 'Debes incluir entre 1 y 20 modelos');
+    }
+    for (const line of lines) {
+      const mid = Number(line.aiot_model_id);
+      const q = Number(line.qty);
+      if (!Number.isInteger(mid) || mid <= 0) throw new HttpError(400, 'Todos los modelos deben ser válidos');
+      if (!Number.isInteger(q) || q <= 0) throw new HttpError(400, 'Todas las cantidades deben ser enteros mayores a 0');
+    }
+    const result = await aiotRepository.createSt2RecordsBulk(
+      req.user.userId, storesAiotId,
+      lines.map(l => ({ aiot_model_id: Number(l.aiot_model_id), qty: Number(l.qty) })),
+      `uploads/${req.file.filename}`
+    );
+    return res.status(201).json({ ...result, message: `${result.count} registro(s) ST2 guardados correctamente` });
   }
 
   const created = await aiotRepository.createSt2Record({
