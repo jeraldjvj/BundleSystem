@@ -5,7 +5,7 @@ const tdStyle = { padding: '0.85rem 1.25rem', color: '#333', fontSize: '0.9rem' 
 
 // Tabla generica de visualizacion para las paginas de la seccion AIOT:
 // columnas con filtro buscable, paginacion y conteo de registros
-function AiotTable({ title, subtitle, columns, fetchData, rowKey, emptyMessage }) {
+function AiotTable({ title, subtitle, columns, fetchData, rowKey, emptyMessage, headerAction = null, refreshKey = 0 }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ function AiotTable({ title, subtitle, columns, fetchData, rowKey, emptyMessage }
       }
     };
     load();
-  }, [fetchData]);
+  }, [fetchData, refreshKey]);
 
   const filteredRows = rows.filter(r =>
     columns.every(c => {
@@ -43,11 +43,14 @@ function AiotTable({ title, subtitle, columns, fetchData, rowKey, emptyMessage }
 
   return (
     <div style={{ padding: '1rem', width: '100%', boxSizing: 'border-box' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>{title}</h2>
-        <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
-          {subtitle ? `${subtitle} — ` : ''}{filteredRows.length} de {rows.length} registro(s)
-        </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>{title}</h2>
+          <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>
+            {subtitle ? `${subtitle} — ` : ''}{filteredRows.length} de {rows.length} registro(s)
+          </p>
+        </div>
+        {headerAction}
       </div>
 
       {error && (

@@ -24,6 +24,22 @@ export const aiotRepository = {
     return rows;
   },
 
+  async createMonthlyTarget({ user_id, month, target, area }) {
+    const [result] = await pool.query(
+      'INSERT INTO monthly_target (user_id, month, target, area) VALUES (?, ?, ?, ?)',
+      [user_id, month, target, area]
+    );
+    return { monthlyTargetId: result.insertId, user_id, month, target, area };
+  },
+
+  async createAiotModel({ product_id, name_model, box_code }) {
+    const [result] = await pool.query(
+      'INSERT INTO aiot_model (product_id, name_model, box_code) VALUES (?, ?, ?)',
+      [product_id, name_model, box_code]
+    );
+    return { aiotModelId: result.insertId, productId: product_id, nameModel: name_model, boxCode: box_code };
+  },
+
   // Tiendas AIOT con el usuario responsable
   async findStoresAiot() {
     const [rows] = await pool.query(

@@ -83,7 +83,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
   // en la semana actual de llenado, el boton vuelve a su color normal
   const [capaCompleted, setCapaCompleted] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState(() => new Set(
-    user?.levelUser?.toLowerCase() === 'field force' ? [] : ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES']
+    user?.levelUser?.toLowerCase() === 'field force' ? [] : ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES', 'AIOT']
   ));
   const toggleSection = (sec) => {
     setCollapsedSections(prev => {
@@ -736,7 +736,7 @@ function Navbar({ currentView, onViewChange, canAccessManagement, canAccessBundl
               const highlight = item.highlight && !active;
               const showHeader = item.section && item.section !== lastSection;
               lastSection = item.section || null;
-              const collapsible = !isFF && !isCM && ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES'].includes(item.section);
+              const collapsible = !isFF && !isCM && ['CAPA', 'SMARTPHONES', 'BANDEOS', 'PERFILES', 'EVENTUALES', 'AIOT'].includes(item.section);
               const collapsed = collapsible && collapsedSections.has(item.section);
               return (
                 <div key={item.view}>
