@@ -2,9 +2,9 @@ import { pool } from '../config/database.js';
 import bcrypt from 'bcrypt';
 
 // password_hash nunca se selecciona: no debe salir del servidor en ninguna respuesta
-const COLUMNS = 'u.user_id, u.mi_id, u.email, u.status, u.level_user, u.create_time, u.updated_at, u.must_change_password, up.first_name, up.last_name, up.role_title, up.date_of_birth, up.city, up.head_in_charge, up.profile_picture';
+const COLUMNS = 'u.user_id, u.mi_id, u.email, u.status, u.level_user, u.create_time, u.updated_at, u.must_change_password, up.first_name, up.last_name, up.role_title, up.date_of_birth, up.city, up.head_in_charge, up.profile_picture, up.department_area';
 const UPDATABLE_FIELDS = ['mi_id', 'email', 'password_hash', 'status', 'level_user'];
-const PROFILE_FIELDS = ['first_name', 'last_name', 'role_title', 'date_of_birth', 'city', 'head_in_charge', 'profile_picture'];
+const PROFILE_FIELDS = ['first_name', 'last_name', 'role_title', 'date_of_birth', 'city', 'head_in_charge', 'profile_picture', 'department_area'];
 
 const toUser = (row) => ({
   userId: row.user_id,
@@ -21,6 +21,7 @@ const toUser = (row) => ({
   dateOfBirth: row.date_of_birth,
   city: row.city,
   headInCharge: row.head_in_charge,
+  departmentArea: row.department_area,
   profilePicture: row.profile_picture,
 });
 
@@ -85,7 +86,7 @@ export const userRepository = {
     return row.c;
   },
 
-  async create({ mi_id, email, password_hash, status = 'active', level_user = 'field force', first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture, assigned_store_codes }) {
+  async create({ mi_id, email, password_hash, status = 'active', level_user = 'field force', first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture, department_area, assigned_store_codes }) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -101,8 +102,8 @@ export const userRepository = {
       const userId = result.insertId;
       
       await connection.query(
-        'INSERT INTO user_profile (user_id, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [userId, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture || null],
+        'INSERT INTO user_profile (user_id, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture, department_area) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture || null, department_area || null],
       );
 
       if (level_user === 'Eventual') {
@@ -165,8 +166,8 @@ export const userRepository = {
           );
         } else {
           await connection.query(
-            'INSERT INTO user_profile (user_id, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [userId, data.first_name, data.last_name, data.role_title, data.date_of_birth, data.city, data.head_in_charge, data.profile_picture || null],
+            'INSERT INTO user_profile (user_id, first_name, last_name, role_title, date_of_birth, city, head_in_charge, profile_picture, department_area) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [userId, data.first_name, data.last_name, data.role_title, data.date_of_birth, data.city, data.head_in_charge, data.profile_picture || null, data.department_area || null],
           );
         }
       }

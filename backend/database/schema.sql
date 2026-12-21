@@ -228,6 +228,7 @@ CREATE TABLE IF NOT EXISTS `bundle_system`.`user_profile` (
   `first_name` VARCHAR(50) NOT NULL,
   `last_name` VARCHAR(60) NOT NULL,
   `role_title` VARCHAR(45) NOT NULL,
+  `department_area` varchar(45) NOT NULL DEFAULT 'smartphones',
   `date_of_birth` DATE NOT NULL,
   `city` VARCHAR(45) NOT NULL,
   `head_in_charge` VARCHAR(200) NOT NULL,

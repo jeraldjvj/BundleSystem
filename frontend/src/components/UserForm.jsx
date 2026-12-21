@@ -34,6 +34,7 @@ function UserForm({ user, onSave, onCancel }) {
     first_name: '',
     last_name: '',
     role_title: '',
+    department_area: '',
     date_of_birth: '',
     city: '',
     head_in_charge: '',
@@ -109,6 +110,7 @@ function UserForm({ user, onSave, onCancel }) {
         first_name: user.firstName || '',
         last_name: user.lastName || '',
         role_title: user.roleTitle || '',
+        department_area: user.departmentArea || '',
         date_of_birth: user.dateOfBirth ? user.dateOfBirth.split('T')[0] : '',
         city: user.city || '',
         head_in_charge: user.headInCharge || '',
@@ -485,6 +487,11 @@ function UserForm({ user, onSave, onCancel }) {
                 <label htmlFor="role_title" style={labelStyle}>Título del Rol:</label>
                 <input type="text" id="role_title" name="role_title" value={formData.role_title} onChange={handleChange}
                   required maxLength={45} style={inputStyle} />
+              </div>
+              <div>
+                <label htmlFor="department_area" style={labelStyle}>Departamento / Área:</label>
+                <input type="text" id="department_area" name="department_area" value={formData.department_area} onChange={handleChange}
+                  maxLength={45} placeholder="smartphones" style={inputStyle} />
               </div>
               <div>
                 <label htmlFor="date_of_birth" style={labelStyle}>Fecha de Nacimiento:</label>

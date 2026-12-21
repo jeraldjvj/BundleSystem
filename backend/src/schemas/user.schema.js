@@ -14,6 +14,7 @@ export const createUserSchema = z.object({
   first_name: z.string().min(1).max(50),
   last_name: z.string().min(1).max(60),
   role_title: z.string().min(1).max(45),
+  department_area: z.string().max(45).nullish(),
   date_of_birth: z.coerce.date(),
   city: z.string().min(1).max(45),
   head_in_charge: z.string().min(1).max(200),
