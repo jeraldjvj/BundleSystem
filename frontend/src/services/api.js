@@ -209,6 +209,8 @@ export const aiotService = {
   createMonthlyTarget: (data) => api.post('/aiot/monthly-targets', data),
   getModels: () => api.get('/aiot/models'),
   createModel: (data) => api.post('/aiot/models', data),
+  updateModel: (id, data) => api.patch('/aiot/models/' + id, data),
+  deleteModel: (id) => api.delete('/aiot/models/' + id),
   getSt2Database: () => api.get('/aiot/st2-database'),
 };
 

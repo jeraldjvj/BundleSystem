@@ -433,7 +433,7 @@ CREATE TABLE `st2_database` (
 -- Table `bundle_system`.`stores_aiot`
 -- -----------------------------------------------------
 CREATE TABLE `stores_aiot` (
-  `stores_aiot_id` int NOT NULL AUTO_INCREMENT,
+  `stores_aiot_id` int NOT NULL,
   `user_id` bigint NOT NULL,
   `store_name` varchar(80) NOT NULL,
   `city` varchar(45) NOT NULL,

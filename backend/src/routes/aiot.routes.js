@@ -63,6 +63,18 @@ router.post('/models', requireRole('Office Manager'), validate(aiotModelSchema),
   res.status(201).json(await aiotRepository.createAiotModel(req.body));
 }));
 
+router.patch('/models/:id', requireRole('Office Manager'), validate(aiotModelSchema), asyncHandler(async (req, res) => {
+  const updated = await aiotRepository.updateAiotModel(req.params.id, req.body);
+  if (!updated) throw new HttpError(404, 'Modelo no encontrado');
+  res.json({ message: 'Modelo actualizado correctamente' });
+}));
+
+router.delete('/models/:id', requireRole('Office Manager'), asyncHandler(async (req, res) => {
+  const deleted = await aiotRepository.removeAiotModel(req.params.id);
+  if (!deleted) throw new HttpError(404, 'Modelo no encontrado');
+  res.json({ message: 'Modelo eliminado correctamente' });
+}));
+
 router.get('/st2-database', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   res.json(await aiotRepository.findSt2Database());
 }));

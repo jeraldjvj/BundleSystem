@@ -40,6 +40,19 @@ export const aiotRepository = {
     return { aiotModelId: result.insertId, productId: product_id, nameModel: name_model, boxCode: box_code };
   },
 
+  async updateAiotModel(aiotModelId, { product_id, name_model, box_code }) {
+    const [result] = await pool.query(
+      'UPDATE aiot_model SET product_id = ?, name_model = ?, box_code = ? WHERE aiot_model_id = ?',
+      [product_id, name_model, box_code, aiotModelId]
+    );
+    return result.affectedRows > 0;
+  },
+
+  async removeAiotModel(aiotModelId) {
+    const [result] = await pool.query('DELETE FROM aiot_model WHERE aiot_model_id = ?', [aiotModelId]);
+    return result.affectedRows > 0;
+  },
+
   // Tiendas AIOT con el usuario responsable
   async findStoresAiot() {
     const [rows] = await pool.query(
