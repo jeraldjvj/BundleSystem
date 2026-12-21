@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import AiotTable from './AiotTable';
 import { aiotService, API_BASE } from '../services/api';
 
@@ -16,6 +16,8 @@ const actionBtn = {
 const dateDisplay = (t) => new Date(t).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const timeDisplay = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false });
 
+const storeLabel = (st) => `${st.storeName} — ${st.city}`;
+
 function AiotSt2Database() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [previewImg, setPreviewImg] = useState(null);
@@ -23,16 +25,34 @@ function AiotSt2Database() {
   const [models, setModels] = useState([]);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ storesAiotId: '', aiotModelId: '', qty: '' });
+  const [storeSearch, setStoreSearch] = useState('');
+  const [modelSearch, setModelSearch] = useState('');
+  const [showStoreDropdown, setShowStoreDropdown] = useState(false);
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [deletingRecord, setDeletingRecord] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const modalRef = useRef(null);
 
   useEffect(() => {
     aiotService.getStores().then(res => setStores(res.data || [])).catch(() => {});
     aiotService.getModels().then(res => setModels(res.data || [])).catch(() => {});
   }, []);
+
+  // Cerrar desplegables al hacer clic fuera
+  useEffect(() => {
+    if (!editing) return;
+    const handler = (e) => {
+      if (!e.target.closest('[data-searchable]')) {
+        setShowStoreDropdown(false);
+        setShowModelDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [editing]);
 
   const openEdit = (record) => {
     setEditing(record);
@@ -41,13 +61,31 @@ function AiotSt2Database() {
       aiotModelId: record.aiotModelId || '',
       qty: record.qty ?? ''
     });
+    const st = stores.find(s => s.storesAiotId === record.storesAiotId);
+    const m = models.find(mo => mo.aiotModelId === record.aiotModelId);
+    setStoreSearch(st ? storeLabel(st) : (record.storeName ? `${record.storeName} — ${record.storeCity || ''}` : ''));
+    setModelSearch(m ? m.nameModel : (record.nameModel || ''));
+    setShowStoreDropdown(false);
+    setShowModelDropdown(false);
     setFormError('');
   };
 
+  const filteredStores = stores.filter(st => {
+    const q = storeSearch.trim().toLowerCase();
+    if (!q) return true;
+    return st.storeName?.toLowerCase().includes(q) || st.city?.toLowerCase().includes(q);
+  });
+
+  const filteredModels = models.filter(m => {
+    const q = modelSearch.trim().toLowerCase();
+    if (!q) return true;
+    return m.nameModel?.toLowerCase().includes(q) || m.productId?.toLowerCase().includes(q) || m.boxCode?.toLowerCase().includes(q);
+  });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.storesAiotId) return setFormError('Selecciona una tienda');
-    if (!form.aiotModelId) return setFormError('Selecciona un modelo');
+    if (!form.storesAiotId) return setFormError('Selecciona una tienda de la lista');
+    if (!form.aiotModelId) return setFormError('Selecciona un modelo de la lista');
     const qty = parseInt(form.qty, 10);
     if (!qty || qty < 1) return setFormError('La cantidad debe ser mayor a 0');
     setSaving(true);
@@ -79,6 +117,13 @@ function AiotSt2Database() {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const dropdownStyle = {
+    position: 'absolute', left: 0, right: 0, zIndex: 500,
+    border: '1px solid #e0e0e0', borderRadius: '10px', marginTop: '0.4rem',
+    maxHeight: '200px', overflowY: 'auto', backgroundColor: 'white',
+    boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
   };
 
   const columns = [
@@ -143,34 +188,84 @@ function AiotSt2Database() {
 
       {editing && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, padding: '1rem' }}>
-          <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '1.5rem', width: '100%', maxWidth: '430px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
+          <div ref={modalRef} style={{ backgroundColor: 'white', borderRadius: '16px', padding: '1.5rem', width: '100%', maxWidth: '430px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
             <h3 style={{ margin: '0 0 1rem', color: '#1a2340' }}>Editar Registro ST2</h3>
             <form onSubmit={handleSubmit}>
-              <div style={{ marginBottom: '1rem' }}>
+              <div style={{ marginBottom: '1rem', position: 'relative' }} data-searchable>
                 <label style={labelStyle}>Tienda AIOT:</label>
-                <select
-                  value={form.storesAiotId}
-                  onChange={(e) => setForm(prev => ({ ...prev, storesAiotId: e.target.value }))}
+                <input
+                  type="text"
+                  value={storeSearch}
+                  onChange={(e) => {
+                    setStoreSearch(e.target.value);
+                    setForm(prev => ({ ...prev, storesAiotId: '' }));
+                    setShowStoreDropdown(true);
+                  }}
+                  onFocus={() => setShowStoreDropdown(true)}
+                  placeholder="Filtrar y buscar tienda..."
                   style={inputStyle}
-                >
-                  <option value="">Selecciona una tienda</option>
-                  {stores.map(st => (
-                    <option key={st.storesAiotId} value={st.storesAiotId}>{st.storeName} — {st.city}</option>
-                  ))}
-                </select>
+                />
+                {showStoreDropdown && (
+                  <div style={dropdownStyle}>
+                    {filteredStores.map(st => (
+                      <div
+                        key={st.storesAiotId}
+                        onClick={() => {
+                          setForm(prev => ({ ...prev, storesAiotId: st.storesAiotId }));
+                          setStoreSearch(storeLabel(st));
+                          setShowStoreDropdown(false);
+                        }}
+                        style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        <div style={{ fontWeight: 600, color: '#1a2340', fontSize: '0.9rem' }}>{st.storeName}</div>
+                        <div style={{ fontSize: '0.78rem', color: '#888' }}>{st.city}</div>
+                      </div>
+                    ))}
+                    {filteredStores.length === 0 && (
+                      <div style={{ padding: '0.85rem', color: '#888', fontSize: '0.85rem' }}>No se encontraron tiendas</div>
+                    )}
+                  </div>
+                )}
               </div>
-              <div style={{ marginBottom: '1rem' }}>
+              <div style={{ marginBottom: '1rem', position: 'relative' }} data-searchable>
                 <label style={labelStyle}>Modelo AIOT:</label>
-                <select
-                  value={form.aiotModelId}
-                  onChange={(e) => setForm(prev => ({ ...prev, aiotModelId: e.target.value }))}
+                <input
+                  type="text"
+                  value={modelSearch}
+                  onChange={(e) => {
+                    setModelSearch(e.target.value);
+                    setForm(prev => ({ ...prev, aiotModelId: '' }));
+                    setShowModelDropdown(true);
+                  }}
+                  onFocus={() => setShowModelDropdown(true)}
+                  placeholder="Filtrar y buscar modelo..."
                   style={inputStyle}
-                >
-                  <option value="">Selecciona un modelo</option>
-                  {models.map(m => (
-                    <option key={m.aiotModelId} value={m.aiotModelId}>{m.nameModel}</option>
-                  ))}
-                </select>
+                />
+                {showModelDropdown && (
+                  <div style={dropdownStyle}>
+                    {filteredModels.map(m => (
+                      <div
+                        key={m.aiotModelId}
+                        onClick={() => {
+                          setForm(prev => ({ ...prev, aiotModelId: m.aiotModelId }));
+                          setModelSearch(m.nameModel);
+                          setShowModelDropdown(false);
+                        }}
+                        style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', borderBottom: '1px solid #f0f0f0' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        <div style={{ fontWeight: 600, color: '#1a2340', fontSize: '0.9rem' }}>{m.nameModel}</div>
+                        <div style={{ fontSize: '0.78rem', color: '#888' }}>Product ID: {m.productId} — {m.boxCode}</div>
+                      </div>
+                    ))}
+                    {filteredModels.length === 0 && (
+                      <div style={{ padding: '0.85rem', color: '#888', fontSize: '0.85rem' }}>No se encontraron modelos</div>
+                    )}
+                  </div>
+                )}
               </div>
               <div style={{ marginBottom: '1rem' }}>
                 <label style={labelStyle}>Cantidad:</label>
@@ -235,6 +330,7 @@ function AiotSt2Database() {
           </div>
         </div>
       )}
+
       {previewImg && (
         <div
           onClick={() => setPreviewImg(null)}

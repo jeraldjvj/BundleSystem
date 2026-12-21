@@ -7,6 +7,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { requireRole } from '../middlewares/requireRole.js';
 import { HttpError } from '../utils/HttpError.js';
 import { uploadPicture } from '../middlewares/uploadPicture.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const router = Router();
 
@@ -119,8 +121,23 @@ router.patch('/st2/:id', requireRole('Office Manager'), validate(st2EditSchema),
 }));
 
 router.delete('/st2/:id', requireRole('Office Manager'), asyncHandler(async (req, res) => {
+  const [rows] = await pool.query('SELECT photo_evidence FROM st2_database WHERE st2_database_id = ?', [req.params.id]);
+  if (rows.length === 0) throw new HttpError(404, 'Registro no encontrado');
+  const photoEvidence = rows[0].photo_evidence;
+
   const deleted = await aiotRepository.deleteSt2Record(req.params.id);
   if (!deleted) throw new HttpError(404, 'Registro no encontrado');
+
+  // Si la foto ya no la usa ningún otro registro, eliminar el archivo del servidor
+  if (photoEvidence) {
+    const [refs] = await pool.query('SELECT COUNT(*) AS total FROM st2_database WHERE photo_evidence = ?', [photoEvidence]);
+    if (refs[0].total === 0) {
+      const fileName = path.basename(photoEvidence);
+      const filePath = path.join('/app/backend/uploads', fileName);
+      fs.unlink(filePath, () => {});
+    }
+  }
+
   res.json({ message: 'Registro eliminado correctamente' });
 }));
 
