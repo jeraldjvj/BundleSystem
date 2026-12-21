@@ -12,6 +12,7 @@ import StoresInRouteList from './components/StoresInRouteList';
 import SalesCollector from './components/SalesCollector';
 import SalesSupervision from './components/SalesSupervision';
 import AiotStores from './components/AiotStores';
+import St2Upload from './components/St2Upload';
 import AiotMonthlyTargets from './components/AiotMonthlyTargets';
 import AiotModels from './components/AiotModels';
 import AiotSt2Database from './components/AiotSt2Database';
@@ -815,6 +816,17 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel Office Manager pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'st2Upload' && (user.departmentArea || '').toLowerCase() === 'cross - aiot' ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <St2Upload />
+          </div>
+        ) : currentView === 'st2Upload' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios del área Cross - AIOT pueden acceder.</p>
           </div>
         ) : null}
 

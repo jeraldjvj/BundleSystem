@@ -105,6 +105,24 @@ export const aiotRepository = {
     return result.affectedRows > 0;
   },
 
+  async createSt2Record({ user_id, stores_aiot_id, aiot_model_id, qty, photo_evidence }) {
+    const [result] = await pool.query(
+      'INSERT INTO st2_database (user_id, stores_aiot_id, aiot_model_id, qty, create_time, photo_evidence) VALUES (?, ?, ?, ?, NOW(), ?)',
+      [user_id, stores_aiot_id, aiot_model_id, qty, photo_evidence]
+    );
+    return { st2DatabaseId: result.insertId };
+  },
+
+  // Tiendas AIOT asignadas a un usuario (su ruta)
+  async findStoresAiotByUser(userId) {
+    const [rows] = await pool.query(
+      `SELECT stores_aiot_id AS storesAiotId, store_name AS storeName, city
+      FROM stores_aiot WHERE user_id = ? ORDER BY store_name`,
+      [userId]
+    );
+    return rows;
+  },
+
   // Registros ST2 con usuario, modelo y tienda AIOT
   async findSt2Database() {
     const [rows] = await pool.query(

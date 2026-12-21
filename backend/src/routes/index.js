@@ -44,7 +44,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     }
 
     const [users] = await pool.query(
-      `SELECT u.*, up.first_name, up.last_name, up.profile_picture, up.role_title, up.head_in_charge
+      `SELECT u.*, up.first_name, up.last_name, up.profile_picture, up.role_title, up.head_in_charge, up.department_area
        FROM user u
        LEFT JOIN user_profile up ON u.user_id = up.user_id
        WHERE u.email = ? OR u.mi_id = ?`,
@@ -121,6 +121,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       profilePicture: user.profile_picture,
       roleTitle: user.role_title || null,
       headInCharge: user.head_in_charge || null,
+      departmentArea: user.department_area || null,
       mustChangePassword: Boolean(user.must_change_password),
       token,
     });

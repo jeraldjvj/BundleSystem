@@ -5,6 +5,8 @@ import { aiotRepository } from '../repositories/aiot.repository.js';
 import { pool } from '../config/database.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { requireRole } from '../middlewares/requireRole.js';
+import { HttpError } from '../utils/HttpError.js';
+import { uploadPicture } from '../middlewares/uploadPicture.js';
 
 const router = Router();
 
@@ -101,6 +103,41 @@ router.delete('/models/:id', requireRole('Office Manager'), asyncHandler(async (
 
 router.get('/st2-database', requireRole('Office Manager'), asyncHandler(async (_req, res) => {
   res.json(await aiotRepository.findSt2Database());
+}));
+
+// Datos para el formulario Subir ST2 TV: tiendas AIOT propias + catalogo de modelos (cualquier usuario autenticado)
+router.get('/st2-form-data', asyncHandler(async (req, res) => {
+  const [stores, models] = await Promise.all([
+    aiotRepository.findStoresAiotByUser(req.user.userId),
+    aiotRepository.findAiotModels(),
+  ]);
+  res.json({ stores, models });
+}));
+
+// Registro ST2 con evidencia fotografica; el user_id sale de la sesion
+router.post('/st2', uploadPicture.single('photo'), asyncHandler(async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'La evidencia fotográfica es obligatoria');
+  const storesAiotId = Number(req.body.stores_aiot_id);
+  const aiotModelId = Number(req.body.aiot_model_id);
+  const qty = Number(req.body.qty);
+  if (!Number.isInteger(storesAiotId) || storesAiotId <= 0) throw new HttpError(400, 'Selecciona una tienda válida');
+  if (!Number.isInteger(aiotModelId) || aiotModelId <= 0) throw new HttpError(400, 'Selecciona un modelo válido');
+  if (!Number.isInteger(qty) || qty <= 0) throw new HttpError(400, 'La cantidad debe ser un entero mayor a 0');
+
+  // La tienda debe pertenecer a la ruta del propio usuario
+  const myStores = await aiotRepository.findStoresAiotByUser(req.user.userId);
+  if (!myStores.some(st => Number(st.storesAiotId) === storesAiotId)) {
+    throw new HttpError(403, 'Esa tienda no está asignada a tu ruta');
+  }
+
+  const created = await aiotRepository.createSt2Record({
+    user_id: req.user.userId,
+    stores_aiot_id: storesAiotId,
+    aiot_model_id: aiotModelId,
+    qty,
+    photo_evidence: `uploads/${req.file.filename}`,
+  });
+  res.status(201).json({ ...created, message: 'Registro ST2 guardado correctamente' });
 }));
 
 export default router;
