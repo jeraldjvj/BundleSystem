@@ -172,8 +172,9 @@ function St2Upload() {
             )}
           </div>
 
-          {/* Modelo */}
-          <div style={{ marginBottom: '1.1rem', position: 'relative' }} ref={modelRef}>
+          {/* Modelo + Cantidad en la misma fila */}
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '1.1rem' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }} ref={modelRef}>
             <label style={labelStyle}>Modelo AIOT:</label>
             <input
               type="text"
@@ -204,14 +205,51 @@ function St2Upload() {
             )}
           </div>
 
-          {/* Cantidad */}
-          <div style={{ marginBottom: '1.1rem' }}>
+          {/* Cantidad con stepper de 1 en 1 */}
+          <div style={{ flexShrink: 0 }}>
             <label style={labelStyle}>Cantidad:</label>
-            <input
-              type="number" min="1" value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              style={inputStyle}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={qty}
+                onChange={(e) => setQty(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                style={{
+                  width: '52px', padding: '0.6rem 0.3rem', textAlign: 'center',
+                  border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.95rem',
+                  backgroundColor: '#f8f9fa', color: '#333', outline: 'none', boxSizing: 'border-box'
+                }}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <button
+                  type="button"
+                  onClick={() => setQty(String((parseInt(qty, 10) || 0) + 1))}
+                  title="Aumentar"
+                  style={{
+                    width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white', cursor: 'pointer', color: '#555', padding: 0
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQty(String(Math.max(1, (parseInt(qty, 10) || 1) - 1)))}
+                  title="Disminuir"
+                  disabled={(parseInt(qty, 10) || 1) <= 1}
+                  style={{
+                    width: '24px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    border: '1px solid #d5d5d5', borderRadius: '5px', backgroundColor: 'white',
+                    cursor: (parseInt(qty, 10) || 1) <= 1 ? 'not-allowed' : 'pointer', color: '#555', padding: 0,
+                    opacity: (parseInt(qty, 10) || 1) <= 1 ? 0.4 : 1
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
           </div>
 
           {/* Evidencia fotografica */}
