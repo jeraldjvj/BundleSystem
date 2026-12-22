@@ -103,7 +103,7 @@ const donutOption = (target, totalQty) => {
 
 const modelBarOption = (byModel) => ({
   animationDuration: 900,
-  grid: { left: 8, right: 24, top: 12, bottom: 8, containLabel: true },
+  grid: { left: 8, right: 24, top: 24, bottom: 8, containLabel: true },
   tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
   xAxis: { type: 'value', axisLabel: { color: '#888' }, splitLine: { lineStyle: { color: '#f0f0f0' } } },
   yAxis: {
@@ -122,7 +122,7 @@ const modelBarOption = (byModel) => ({
 
 const dateBarOption = (byDate) => ({
   animationDuration: 900,
-  grid: { left: 8, right: 16, top: 12, bottom: 8, containLabel: true },
+  grid: { left: 8, right: 16, top: 26, bottom: 8, containLabel: true },
   tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
   xAxis: {
     type: 'category',
