@@ -141,6 +141,82 @@ router.delete('/st2/:id', requireRole('Office Manager'), asyncHandler(async (req
   res.json({ message: 'Registro eliminado correctamente' });
 }));
 
+// Reporte de Metas AIOT: Office Manager ve la suma de todo, City Manager su equipo,
+// y cada usuario Cross - AIOT sus propios datos
+router.get('/meta-report', asyncHandler(async (req, res) => {
+  const [meRows] = await pool.query(
+    `SELECT u.level_user AS levelUser, up.department_area AS departmentArea,
+      CONCAT(up.first_name, ' ', up.last_name) AS fullName
+    FROM user u LEFT JOIN user_profile up ON up.user_id = u.user_id
+    WHERE u.user_id = ?`,
+    [req.user.userId]
+  );
+  if (meRows.length === 0) throw new HttpError(404, 'Usuario no encontrado');
+  const me = meRows[0];
+  const isOM = me.levelUser === 'Office Manager';
+  const isCM = me.levelUser === 'City Manager';
+  const isCrossAiot = (me.departmentArea || '').toLowerCase() === 'cross - aiot';
+  if (!isOM && !isCM && !isCrossAiot) throw new HttpError(403, 'No tienes acceso a este reporte');
+
+  let userFilter;
+  let scope;
+  if (isOM) {
+    scope = 'all';
+    userFilter = `up.department_area = 'Cross - AIOT' AND u.status = 'active'`;
+  } else if (isCM) {
+    scope = 'team';
+    userFilter = `up.department_area = 'Cross - AIOT' AND u.status = 'active' AND up.head_in_charge = ${pool.escape(me.fullName)}`;
+  } else {
+    scope = 'self';
+    userFilter = `u.user_id = ${pool.escape(req.user.userId)}`;
+  }
+
+  const [users] = await pool.query(
+    `SELECT u.user_id AS userId, u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName
+    FROM user u JOIN user_profile up ON up.user_id = u.user_id
+    WHERE ${userFilter}
+    ORDER BY up.first_name, up.last_name`
+  );
+
+  const result = [];
+  for (const usr of users) {
+    const [[targetRow]] = await pool.query(
+      'SELECT COALESCE(SUM(target), 0) AS target FROM monthly_target WHERE user_id = ? AND month = MONTH(NOW())',
+      [usr.userId]
+    );
+    const [[totalRow]] = await pool.query(
+      `SELECT COALESCE(SUM(qty), 0) AS totalQty FROM st2_database
+      WHERE user_id = ? AND MONTH(create_time) = MONTH(NOW()) AND YEAR(create_time) = YEAR(NOW())`,
+      [usr.userId]
+    );
+    const [byModel] = await pool.query(
+      `SELECT am.name_model AS nameModel, SUM(st2.qty) AS qty
+      FROM st2_database st2 JOIN aiot_model am ON am.aiot_model_id = st2.aiot_model_id
+      WHERE st2.user_id = ? AND MONTH(st2.create_time) = MONTH(NOW()) AND YEAR(st2.create_time) = YEAR(NOW())
+      GROUP BY am.aiot_model_id, am.name_model ORDER BY qty DESC`,
+      [usr.userId]
+    );
+    const [byDate] = await pool.query(
+      `SELECT DATE_FORMAT(create_time, '%Y-%m-%d') AS date, SUM(qty) AS qty
+      FROM st2_database
+      WHERE user_id = ? AND MONTH(create_time) = MONTH(NOW()) AND YEAR(create_time) = YEAR(NOW())
+      GROUP BY DATE(create_time) ORDER BY date`,
+      [usr.userId]
+    );
+    result.push({
+      userId: usr.userId,
+      userName: usr.userName,
+      miId: usr.miId,
+      target: Number(targetRow.target) || 0,
+      totalQty: Number(totalRow.totalQty) || 0,
+      byModel: byModel.map(r => ({ nameModel: r.nameModel, qty: Number(r.qty) })),
+      byDate: byDate.map(r => ({ date: r.date, qty: Number(r.qty) })),
+    });
+  }
+
+  res.json({ scope, month: new Date().getMonth() + 1, users: result });
+}));
+
 router.get('/st2-form-data', asyncHandler(async (req, res) => {
   const [stores, models] = await Promise.all([
     aiotRepository.findStoresAiotByUser(req.user.userId),

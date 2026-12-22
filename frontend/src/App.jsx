@@ -16,6 +16,7 @@ import St2Upload from './components/St2Upload';
 import AiotMonthlyTargets from './components/AiotMonthlyTargets';
 import AiotModels from './components/AiotModels';
 import AiotSt2Database from './components/AiotSt2Database';
+import AiotMetaReport from './components/AiotMetaReport';
 import StoreAssignForm from './components/StoreAssignForm';
 import StoreBatchAssignImport from './components/StoreBatchAssignImport';
 import ProjectForm from './components/ProjectForm';
@@ -802,6 +803,17 @@ function AppContent() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>
             <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
             <p style={{ color: '#666' }}>No tienes permisos para ver esta página. Solo usuarios con nivel City Manager o cargo Trainer pueden acceder.</p>
+          </div>
+        ) : null}
+
+        {currentView === 'aiotMetaReport' && (user.levelUser === 'Office Manager' || user.levelUser === 'City Manager' || (user.departmentArea || '').toLowerCase() === 'cross - aiot') ? (
+          <div style={{ width: '100%', maxWidth: '100%' }}>
+            <AiotMetaReport />
+          </div>
+        ) : currentView === 'aiotMetaReport' ? (
+          <div style={{ padding: '2rem', textAlign: 'center' }}>
+            <h2 style={{ color: '#333' }}>Acceso Denegado</h2>
+            <p style={{ color: '#666' }}>No tienes permisos para ver esta página.</p>
           </div>
         ) : null}
 
