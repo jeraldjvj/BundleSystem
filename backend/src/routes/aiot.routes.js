@@ -200,7 +200,7 @@ router.get('/meta-report', asyncHandler(async (req, res) => {
       `SELECT DATE_FORMAT(create_time, '%Y-%m-%d') AS date, SUM(qty) AS qty
       FROM st2_database
       WHERE user_id = ? AND MONTH(create_time) = MONTH(NOW()) AND YEAR(create_time) = YEAR(NOW())
-      GROUP BY DATE(create_time) ORDER BY date`,
+      GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d') ORDER BY date`,
       [usr.userId]
     );
     result.push({
