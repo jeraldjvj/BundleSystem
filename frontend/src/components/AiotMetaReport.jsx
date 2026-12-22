@@ -247,6 +247,7 @@ function AiotMetaReport() {
                   <tr style={{ borderBottom: '2px solid #e8eaf2' }}>
                     <th style={{ textAlign: 'left', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>Usuario</th>
                     <th style={{ textAlign: 'left', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>MI ID</th>
+                    <th style={{ textAlign: 'left', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>Ciudad</th>
                     <th style={{ textAlign: 'center', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>Meta</th>
                     <th style={{ textAlign: 'center', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>Alcance</th>
                     <th style={{ textAlign: 'center', padding: '0.6rem 0.75rem', color: '#8a93ad', fontSize: '0.78rem', textTransform: 'uppercase' }}>%</th>
@@ -259,6 +260,7 @@ function AiotMetaReport() {
                       <tr key={u.userId} style={{ borderBottom: '1px solid #f0f1f6' }}>
                         <td style={{ padding: '0.6rem 0.75rem', fontWeight: 600, color: '#1a2340' }}>{u.userName}</td>
                         <td style={{ padding: '0.6rem 0.75rem', color: '#666' }}>{u.miId}</td>
+                        <td style={{ padding: '0.6rem 0.75rem', color: '#666' }}>{u.city || '-'}</td>
                         <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center', color: '#333' }}>{u.target}</td>
                         <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center', color: '#333' }}>{u.totalQty}</td>
                         <td style={{ padding: '0.6rem 0.75rem', textAlign: 'center' }}>

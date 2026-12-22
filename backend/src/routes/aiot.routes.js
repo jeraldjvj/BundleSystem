@@ -172,7 +172,7 @@ router.get('/meta-report', asyncHandler(async (req, res) => {
   }
 
   const [users] = await pool.query(
-    `SELECT u.user_id AS userId, u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName
+    `SELECT u.user_id AS userId, u.mi_id AS miId, CONCAT(up.first_name, ' ', up.last_name) AS userName, up.city
     FROM user u JOIN user_profile up ON up.user_id = u.user_id
     WHERE ${userFilter}
     ORDER BY up.first_name, up.last_name`
@@ -207,6 +207,7 @@ router.get('/meta-report', asyncHandler(async (req, res) => {
       userId: usr.userId,
       userName: usr.userName,
       miId: usr.miId,
+      city: usr.city,
       target: Number(targetRow.target) || 0,
       totalQty: Number(totalRow.totalQty) || 0,
       byModel: byModel.map(r => ({ nameModel: r.nameModel, qty: Number(r.qty) })),
