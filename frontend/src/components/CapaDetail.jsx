@@ -67,9 +67,10 @@ function CapaDetail() {
       const key = `${r.storeCode}|${r.week}|${r.year || ''}`;
       if (!groups.has(key)) {
         groups.set(key, {
-          city: r.city || '',
           storeName: r.storeName || '',
           storeCode: r.storeCode || '',
+          capacity: r.capacity ?? 0,
+          category: r.category || '',
           week: r.week,
           year: r.year || null,
           brands: {},
@@ -89,35 +90,58 @@ function CapaDetail() {
     };
 
     const extras = [...extraBrands].sort();
-    const headers = ['Ciudad', 'Tienda', 'Store Code', 'Semana', ...EXPORT_BRANDS, ...extras, 'Total'];
+    const qtyBrands = [...EXPORT_BRANDS, ...extras];
+    // Orden de la seccion de porcentajes segun el formato de la imagen
+    const pctOrder = ['Xiaomi', 'Honor', 'Infinix', 'Tecno', 'Samsung', 'ZTE', 'Motorola'];
+    const pctBrands = [...pctOrder, ...extras];
+    const headers = [
+      'Tienda', 'Store Code', 'CAPA', 'Category', 'Semana',
+      ...qtyBrands, 'Total',
+      ...pctBrands.map(b => b.toUpperCase())
+    ];
 
-    const rows = [...groups.values()]
+    const sorted = [...groups.values()]
       .sort((a, b) =>
-        a.city.localeCompare(b.city) ||
         a.storeName.localeCompare(b.storeName) ||
         (b.year || 0) - (a.year || 0) ||
         b.week - a.week
-      )
-      .map(g => [
-        g.city,
-        g.storeName,
-        g.storeCode,
-        g.year ? `W${g.week} - ${g.year}` : `W${g.week}`,
-        ...EXPORT_BRANDS.map(bn => findBrand(g.brands, bn)),
-        ...extras.map(bn => findBrand(g.brands, bn)),
-        g.total,
-      ]);
+      );
+
+    const rows = sorted.map(g => [
+      g.storeName,
+      g.storeCode,
+      g.capacity,
+      g.category,
+      g.year ? `W${g.week} - ${g.year}` : `W${g.week}`,
+      ...qtyBrands.map(bn => findBrand(g.brands, bn)),
+      g.total,
+      // Porcentaje entero por marca sobre el total de la tienda
+      ...pctBrands.map(bn => g.total > 0 ? Math.round((findBrand(g.brands, bn) / g.total) * 100) : 0),
+    ]);
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    ws['!cols'] = headers.map((_, i) => ({ wch: i < 3 ? 24 : i === 3 ? 12 : 10 }));
+    // Las columnas de porcentaje se muestran con el signo % pero el valor es entero
+    const pctStartCol = 5 + qtyBrands.length + 1;
+    for (let r = 1; r <= rows.length; r++) {
+      for (let c = pctStartCol; c < headers.length; c++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (cell) cell.z = '0"%"';
+      }
+    }
+    ws['!cols'] = headers.map((_, i) => ({ wch: i === 0 ? 26 : i === 1 ? 12 : i < 5 ? 10 : 9 }));
     const headerStyle = {
       fill: { fgColor: { rgb: '2D3F6E' } },
       font: { color: { rgb: 'FFFFFF' }, bold: true, sz: 11 },
       alignment: { horizontal: 'center', vertical: 'center' }
     };
+    const pctHeaderStyle = {
+      fill: { fgColor: { rgb: '7030A0' } },
+      font: { color: { rgb: 'FFFFFF' }, bold: true, sz: 11 },
+      alignment: { horizontal: 'center', vertical: 'center' }
+    };
     headers.forEach((_, i) => {
       const cell = ws[XLSX.utils.encode_cell({ r: 0, c: i })];
-      if (cell) cell.s = headerStyle;
+      if (cell) cell.s = i >= pctStartCol ? pctHeaderStyle : headerStyle;
     });
     ws['!rows'] = [{ hpt: 22 }];
     const wb = XLSX.utils.book_new();

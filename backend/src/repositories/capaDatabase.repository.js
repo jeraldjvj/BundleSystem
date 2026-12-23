@@ -24,6 +24,8 @@ const toCapaDatabase = (row) => ({
   week: row.week,
   year: row.year,
   city: row.city,
+  capacity: row.capacity,
+  category: row.category,
   miId: row.mi_id,
   level: row.level,
 });
@@ -31,7 +33,7 @@ const toCapaDatabase = (row) => ({
 const SELECT_JOIN = `SELECT cd.capa_database_id, cd.brand_model_id, cd.capa_stores_id, cd.qty_sales, cd.date, cd.week, cd.year,
     bm.brand_model_name, bm.level, b.brand_name, COALESCE(uc.mi_id, u.mi_id) AS mi_id,
     TRIM(CONCAT(COALESCE(upc.first_name, up.first_name, ''), ' ', COALESCE(upc.last_name, up.last_name, ''))) AS user_name,
-    st.store_name, st.store_code, st.city
+    st.store_name, st.store_code, st.city, st.capacity, st.category
   FROM capa_database cd
   LEFT JOIN brand_model bm ON cd.brand_model_id = bm.brand_model_id
   LEFT JOIN brand b ON bm.brand_id = b.brand_id
