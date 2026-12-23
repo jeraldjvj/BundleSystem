@@ -328,23 +328,7 @@ function CapaDetail() {
               </button>
             </>
           )}
-          <select
-            value={weekFilter}
-            onChange={(e) => { setWeekFilter(e.target.value); setCurrentPage(1); }}
-            title="Filtrar por semana"
-            style={{
-              padding: '0.55rem 0.9rem', borderRadius: '10px', cursor: 'pointer',
-              fontSize: '0.85rem', fontWeight: 600, backgroundColor: weekFilter ? '#2d3f6e' : '#eef2fb',
-              color: weekFilter ? 'white' : '#2d3f6e', border: '1px solid #c7d3f0', outline: 'none'
-            }}
-          >
-            <option value="">Todas las semanas</option>
-            {weeks.map(w => (
-              <option key={`${w.week}|${w.year || ''}`} value={`${w.week}|${w.year || ''}`}>
-                {w.year ? `Semana W${w.week} - ${w.year}` : `Semana W${w.week}`}
-              </option>
-            ))}
-          </select>
+
           {[
             { label: 'Exportar datos', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
             { label: 'Exportar CAPA por Tienda', action: exportByStore, title: 'Exportar totales por tienda y marca' },
@@ -366,6 +350,31 @@ function CapaDetail() {
               {btn.label}
             </button>
           ))}
+          <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              style={{ position: 'absolute', left: '10px', pointerEvents: 'none', color: weekFilter ? 'white' : '#c26a00', zIndex: 1 }}>
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <select
+              value={weekFilter}
+              onChange={(e) => { setWeekFilter(e.target.value); setCurrentPage(1); }}
+              title="Filtrar por semana"
+              style={{
+                padding: '0.55rem 0.9rem 0.55rem 2rem', borderRadius: '10px', cursor: 'pointer',
+                fontSize: '0.85rem', fontWeight: 600,
+                backgroundColor: weekFilter ? '#c26a00' : '#fdf0e0',
+                color: weekFilter ? 'white' : '#c26a00', border: '1px solid #eec27f', outline: 'none',
+                appearance: 'auto'
+              }}
+            >
+              <option value="">Todas las semanas</option>
+              {weeks.map(w => (
+                <option key={`${w.week}|${w.year || ''}`} value={`${w.week}|${w.year || ''}`}>
+                  {w.year ? `Semana W${w.week} - ${w.year}` : `Semana W${w.week}`}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
