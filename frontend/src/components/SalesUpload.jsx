@@ -84,6 +84,10 @@ function SalesUpload({ selectedStore, storesLoading }) {
       setImeiMsg({ ok: false, text: 'IMEI inválido: verifica que todos los dígitos sean correctos' });
       return;
     }
+    if (!/^\d{15}$/.test(value) && !/^\d{5}\//.test(value)) {
+      setImeiMsg({ ok: false, text: 'SN inválido: los primeros 5 caracteres deben ser números y el 6to debe ser "/"' });
+      return;
+    }
     setChecking(true);
     try {
       const res = await saleService.checkImei(value);
