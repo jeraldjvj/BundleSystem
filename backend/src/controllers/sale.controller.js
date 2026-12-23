@@ -13,7 +13,7 @@ const resolveImei = async (imei) => {
   const tagModel = imei.slice(0, 8);
   const tagModels = await saleRepository.findTagModels();
   if (!tagModels.has(tagModel)) {
-    throw new HttpError(404, 'El IMEI no corresponde a ningún modelo registrado');
+    throw new HttpError(404, 'El IMEI 1 o Número de Serie no corresponde a ningún modelo registrado');
   }
   // Si el IMEI exacto está en la base de datos se usa su modelo y su distribuidor
   const device = await saleRepository.findDeviceByImei(imei);

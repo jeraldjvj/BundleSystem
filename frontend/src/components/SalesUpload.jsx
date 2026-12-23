@@ -85,7 +85,7 @@ function SalesUpload({ selectedStore, storesLoading }) {
       return;
     }
     if (!/^\d{15}$/.test(value) && !/^\d{5}\//.test(value)) {
-      setImeiMsg({ ok: false, text: 'SN inválido: los primeros 5 caracteres deben ser números y el 6to debe ser "/"' });
+      setImeiMsg({ ok: false, text: 'Número de Serie Inválido: verifica bien el código de la caja' });
       return;
     }
     setChecking(true);
