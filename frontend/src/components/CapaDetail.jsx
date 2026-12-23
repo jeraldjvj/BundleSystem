@@ -41,6 +41,8 @@ function CapaDetail() {
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState('');
   const [showImport, setShowImport] = useState(false);
+  const [weeks, setWeeks] = useState([]);
+  const [weekFilter, setWeekFilter] = useState('');
 
   const load = async () => {
     try {
@@ -55,15 +57,25 @@ function CapaDetail() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    capaDatabaseService.getAvailableWeeks()
+      .then(res => setWeeks(res.data || []))
+      .catch(() => {});
+  }, []);
   useEffect(() => { setCurrentPage(1); }, [filters]);
 
   const EXPORT_BRANDS = ['Xiaomi', 'Honor', 'Samsung', 'Infinix', 'Tecno', 'ZTE', 'Motorola'];
+
+  // Registros acotados por la semana seleccionada (o todos si no hay filtro)
+  const weekFiltered = weekFilter
+    ? records.filter(r => `${r.week}|${r.year || ''}` === weekFilter)
+    : records;
 
   const exportByStore = () => {
     // Agrupar por tienda + semana + ano, sumando por marca
     const groups = new Map();
     const extraBrands = new Set();
-    records.forEach(r => {
+    weekFiltered.forEach(r => {
       const key = `${r.storeCode}|${r.week}|${r.year || ''}`;
       if (!groups.has(key)) {
         groups.set(key, {
@@ -154,7 +166,7 @@ function CapaDetail() {
 
   const exportRawData = () => {
     const headers = ['Usuario', 'MI ID', 'Tienda', 'Store Code', 'Ciudad', 'Marca', 'Modelo', 'Level de Modelo', 'Cantidad de Ventas', 'Semana', 'Año', 'Fecha'];
-    const rows = records.map(r => {
+    const rows = weekFiltered.map(r => {
       const d = new Date(r.date);
       const pd = n => String(n).padStart(2, '0');
       const fecha = isNaN(d) ? String(r.date).slice(0, 10) : `${d.getFullYear()}-${pd(d.getMonth() + 1)}-${pd(d.getDate())}`;
@@ -242,7 +254,7 @@ function CapaDetail() {
     { key: 'hora', label: 'Hora', value: r => formatTime(r.date) },
   ];
 
-  const filteredRecords = records.filter(r =>
+  const filteredRecords = weekFiltered.filter(r =>
     FILTER_COLS.every(col => {
       const f = (filters[col.key] || '').toLowerCase();
       if (!f) return true;
@@ -316,6 +328,23 @@ function CapaDetail() {
               </button>
             </>
           )}
+          <select
+            value={weekFilter}
+            onChange={(e) => { setWeekFilter(e.target.value); setCurrentPage(1); }}
+            title="Filtrar por semana"
+            style={{
+              padding: '0.55rem 0.9rem', borderRadius: '10px', cursor: 'pointer',
+              fontSize: '0.85rem', fontWeight: 600, backgroundColor: weekFilter ? '#2d3f6e' : '#eef2fb',
+              color: weekFilter ? 'white' : '#2d3f6e', border: '1px solid #c7d3f0', outline: 'none'
+            }}
+          >
+            <option value="">Todas las semanas</option>
+            {weeks.map(w => (
+              <option key={`${w.week}|${w.year || ''}`} value={`${w.week}|${w.year || ''}`}>
+                {w.year ? `Semana W${w.week} - ${w.year}` : `Semana W${w.week}`}
+              </option>
+            ))}
+          </select>
           {[
             { label: 'Exportar datos', action: exportRawData, title: 'Exportar todos los registros de capa_database' },
             { label: 'Exportar CAPA por Tienda', action: exportByStore, title: 'Exportar totales por tienda y marca' },
