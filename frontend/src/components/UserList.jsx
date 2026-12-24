@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { userService, API_BASE } from '../services/api';
 
@@ -8,12 +8,24 @@ function UserList({ onEdit, onRefresh, onCreate }) {
   const [users, setUsers] = useState([]);
   const [filters, setFilters] = useState({});
   const [activeFilter, setActiveFilter] = useState(null);
+  const [uncheckedLevels, setUncheckedLevels] = useState(() => new Set(['eventual']));
+  const [showLevelFilter, setShowLevelFilter] = useState(false);
+  const levelFilterRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     loadUsers();
   }, [onRefresh]);
+
+  useEffect(() => {
+    if (!showLevelFilter) return;
+    const handler = (e) => {
+      if (levelFilterRef.current && !levelFilterRef.current.contains(e.target)) setShowLevelFilter(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showLevelFilter]);
 
   const columns = [
     { key: 'fullName', label: 'Nombre Completo', value: u => `${u.firstName || ''} ${u.lastName || ''}`.trim() },
@@ -25,7 +37,25 @@ function UserList({ onEdit, onRefresh, onCreate }) {
     { key: 'status', label: 'Estado', value: u => u.status || '' },
   ];
 
+  // Niveles presentes en la lista, ordenados de forma canonica
+  const LEVEL_ORDER = ['office manager', 'inspector', 'city manager', 'field force', 'eventual'];
+  const distinctLevels = [...new Map(users.map(u => [(u.levelUser || '').toLowerCase(), u.levelUser || ''])).entries()]
+    .sort((a, b) => {
+      const ia = LEVEL_ORDER.indexOf(a[0]); const ib = LEVEL_ORDER.indexOf(b[0]);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a[0].localeCompare(b[0]);
+    });
+
+  const toggleLevel = (lvl) => {
+    setUncheckedLevels(prev => {
+      const next = new Set(prev);
+      if (next.has(lvl)) next.delete(lvl);
+      else next.add(lvl);
+      return next;
+    });
+  };
+
   const filteredUsers = users.filter(u =>
+    !uncheckedLevels.has((u.levelUser || '').toLowerCase()) &&
     columns.every(c => {
       const f = (filters[c.key] || '').toLowerCase();
       if (!f) return true;
@@ -55,10 +85,56 @@ function UserList({ onEdit, onRefresh, onCreate }) {
           <h2 style={{ margin: 0, color: '#1a2340', fontSize: '1.4rem' }}>Gestión de Usuarios</h2>
           <p style={{ margin: '0.2rem 0 0', color: '#888', fontSize: '0.85rem' }}>{filteredUsers.length} de {users.length} usuario(s)</p>
         </div>
+        <div style={{ display: 'inline-flex', gap: '0.6rem', alignItems: 'center' }}>
+        <div ref={levelFilterRef} style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowLevelFilter(v => !v)}
+            title="Filtrar por nivel"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+              padding: '0.6rem 1.05rem', borderRadius: '10px', cursor: 'pointer',
+              fontSize: '0.875rem', fontWeight: 600,
+              backgroundColor: uncheckedLevels.size > 0 ? '#c26a00' : '#fdf0e0',
+              color: uncheckedLevels.size > 0 ? 'white' : '#c26a00',
+              border: '1px solid #eec27f'
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            Niveles
+          </button>
+          {showLevelFilter && (
+            <div style={{
+              position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 600,
+              backgroundColor: 'white', borderRadius: '12px', boxShadow: '0 8px 28px rgba(0,0,0,0.16)',
+              border: '1px solid #e5e7f0', padding: '0.6rem', minWidth: '190px'
+            }}>
+              {distinctLevels.map(([key, label]) => (
+                <label key={key} style={{
+                  display: 'flex', alignItems: 'center', gap: '0.55rem', padding: '0.45rem 0.5rem',
+                  cursor: 'pointer', borderRadius: '8px', fontSize: '0.88rem', color: '#333'
+                }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f4ff'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!uncheckedLevels.has(key)}
+                    onChange={() => toggleLevel(key)}
+                    style={{ width: '16px', height: '16px', accentColor: '#2d3f6e', cursor: 'pointer' }}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
         {!readOnly && (<button onClick={onCreate} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 1.15rem', background: 'linear-gradient(135deg, #5470c6, #2d3f6e)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, boxShadow: '0 4px 14px rgba(84,112,198,0.3)' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Crear Usuario
         </button>)}
+        </div>
       </div>
 
       {users.length === 0 ? (
